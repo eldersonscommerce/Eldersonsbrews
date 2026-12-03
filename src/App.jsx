@@ -43,6 +43,7 @@ const CONFIG = {
     { id: 'hero', label: 'Home' },
     { id: 'ginger-ale', label: 'Ginger Ale' },
     { id: 'orange-boy', label: 'Orange Boy' },
+    { id: 'locate-us', label: 'Locate Us' },
     { id: 'business', label: 'B2B' },
     { id: 'support', label: 'Support' },
   ],
@@ -114,8 +115,7 @@ function Navigation() {
   const scrollToSection = (id) => {
     const element = document.getElementById(id)
     if (element) {
-      const navHeight = scrolled ? 72 : 80
-      const top = element.getBoundingClientRect().top + window.scrollY - navHeight
+      const top = element.getBoundingClientRect().top + window.scrollY
       window.scrollTo({ top, behavior: 'smooth' })
     }
   }
@@ -151,26 +151,12 @@ function Navigation() {
   )
 }
 
-// Hero Section - Custom composition with left/right characters and centered yellow logo
+// Hero Section - Centered yellow logo with PC-only flanking bottles
 function Hero() {
+  const { addItem } = useCart()
+
   return (
     <section id="hero" className="hero" aria-labelledby="hero-title">
-      {/* Left character - anchored to left edge */}
-      <img
-        src="/left-character.png"
-        alt=""
-        className="hero__character hero__character--left"
-        aria-hidden="true"
-      />
-
-      {/* Right character - anchored to right edge */}
-      <img
-        src="/right-character.png"
-        alt=""
-        className="hero__character hero__character--right"
-        aria-hidden="true"
-      />
-
       {/* Yellow Eldersons logo at top center with blue shadow */}
       <div className="hero__logo-stack" id="hero-title">
         <img
@@ -179,31 +165,84 @@ function Hero() {
           className="hero__logo-main"
         />
       </div>
+
+      {/* PC-only left & right bottles with Buy Now buttons */}
+      <div className="hero__bottles-stage">
+        <div className="hero__bottle-card">
+          <img
+            src="/ginger-ale-bottle.png"
+            alt="Eldersons Ginger Ale"
+            className="hero__bottle-card-img"
+          />
+          <button
+            type="button"
+            className="btn btn--secondary hero__buy-btn"
+            onClick={() => addItem(CONFIG.products.gingerAle.id, CONFIG.products.gingerAle.defaultPack)}
+          >
+            Buy Now
+          </button>
+        </div>
+
+        <div className="hero__bottle-card">
+          <img
+            src="/orange-boy-bottle.png"
+            alt="Eldersons Orange Boy"
+            className="hero__bottle-card-img"
+          />
+          <button
+            type="button"
+            className="btn btn--secondary hero__buy-btn"
+            onClick={() => addItem(CONFIG.products.orangeBoy.id, CONFIG.products.orangeBoy.defaultPack)}
+          >
+            Buy Now
+          </button>
+        </div>
+      </div>
     </section>
   )
 }
 
-// Brand Placeholder Section
-function BrandPlaceholder() {
+// ============================================================================
+// ABOUT US PAGE / SECTION
+// ============================================================================
+function AboutUsSection() {
   return (
-    <section id="brand-placeholder" className="brand-placeholder" aria-label="Brand placeholder">
+    <section id="about-us" className="about-us" aria-label="About Us">
+      {/* Desktop-only left character (cut in half from the middle, right half visible) */}
       <img
-        src="/brand-placeholder.png"
-        alt="Eldersons brand artwork with characters"
-        className="brand-placeholder__image"
+        src="/about-us-left-character.png"
+        alt=""
+        className="about-us__character about-us__character--left"
+        aria-hidden="true"
       />
-      <p className="brand-placeholder__about">
-        Eldersons is a homegrown soft drink brand from the coast of Goa. Real fruit, real flavour, it’s as simple as that. While everyone else is busy out-functioning each other, we focused on what matters: the ingredients and the taste. And we’ve paid extra careful attention to both to make sure you get what you’re worth.
-      </p>
+
+      {/* Desktop-only right character (cut in half from the middle, left half visible) */}
+      <img
+        src="/about-us-right-character.png"
+        alt=""
+        className="about-us__character about-us__character--right"
+        aria-hidden="true"
+      />
+
+      <div className="about-us__content">
+        <img
+          src="/about-us-logo.png"
+          alt="About Us"
+          className="about-us__logo"
+        />
+        <p className="about-us__text">
+          Eldersons is a homegrown soft drink brand from the coast of Goa. Real fruit, real flavour, it’s as simple as that. While everyone else is busy out-functioning each other, we focused on what matters: the ingredients and the taste. And we’ve paid extra careful attention to both to make sure you get what you’re worth.
+        </p>
+      </div>
     </section>
   )
 }
 
-// Product Section (shared for Ginger Ale and Orange Boy)
-function ProductSection({ product }) {
-  const isGingerAle = product.id === 'ginger-ale'
-  const isOrangeBoy = product.id === 'orange-boy'
-  const bgImage = isGingerAle ? '/ginger-ale-bg.png' : '/orange-boy-bg.png'
+// ============================================================================
+// GINGER ALE SECTION
+// ============================================================================
+function GingerAleSection() {
+  const product = CONFIG.products.gingerAle
   const { addItem } = useCart()
   const [selectedPack, setSelectedPack] = useState(
     product.defaultPack || (product.packs && product.packs[0] && product.packs[0].id) || ''
@@ -211,116 +250,673 @@ function ProductSection({ product }) {
 
   return (
     <section
-      id={product.id}
-      className={`product product--${product.id}`}
-      aria-labelledby={`${product.id}-title`}
+      id="ginger-ale"
+      className="product product--ginger-ale"
+      aria-label="Ginger Ale"
     >
-      {/* Full-screen background image - end to end, no crop */}
       <img
-        src={bgImage}
+        src="/section-leaves-right.png"
         alt=""
-        className="product__bg"
+        className="product__leaves-bg"
         aria-hidden="true"
       />
+      <div className="product__layout">
+        <div className="product__media product__media--bottle">
+          <img
+            src="/ginger-ale-bottle.png"
+            alt="Eldersons Ginger Ale 200ml Glass Bottle"
+            className="product__bottle-img"
+          />
+        </div>
 
-      <div className="product__content-wrapper">
-        {isGingerAle && (
-          <>
-            <p className="ginger-ale__label">200 ML GLASS BOTTLE</p>
-            <p className="ginger-ale__description">
-              Tastes light, refreshing and properly gingery with just the right amount of sweetness and saltiness to balance this into the tastiest Ginger Ale you have ever had. Brewed with real ginger from Karnataka.
-            </p>
-            <ul className="ginger-ale__bullets">
-              <li>NO synthetic flavours or colours.</li>
-              <li>Only 57 calories.</li>
-            </ul>
-            <p className="ginger-ale__ingredients">
-              Ingredients: Carbonated water, Raw ginger, Organic Cane Sugar, Salt, Acids and preservatives, Dried ginger extract (made from scratch)
-            </p>
-            <div className="ginger-ale__pack-options">
-              {product.packs.map(pack => (
-                <button
-                  key={pack.id}
-                  className={`pack-option ${selectedPack === pack.id ? 'selected' : ''}`}
-                  onClick={() => setSelectedPack(pack.id)}
-                >
-                  Box of {pack.size}: Rs. {pack.price}/- (incl GST)
-                </button>
-              ))}
-            </div>
-            <div className="ginger-ale__actions">
-              <button className="btn btn--primary btn--lg ginger-ale__cart" onClick={() => addItem(product.id, selectedPack)}>
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  aria-hidden="true"
-                  className="icon"
-                >
-                  <path d="M6 6h15l-1.5 9h-12L6 6z" />
-                  <circle cx="9" cy="21" r="1" />
-                  <circle cx="20" cy="21" r="1" />
-                </svg>
-                Add to Cart
+        <div className="product__content-wrapper">
+          <p className="ginger-ale__label">200 ML GLASS BOTTLE</p>
+          <p className="ginger-ale__description">
+            Tastes light, refreshing and properly gingery with just the right amount of sweetness and saltiness to balance this into the tastiest Ginger Ale you have ever had. Brewed with real ginger from Karnataka.
+          </p>
+          <ul className="ginger-ale__bullets">
+            <li>NO synthetic flavours or colours.</li>
+            <li>Only 57 calories.</li>
+          </ul>
+          <img
+            src="/ginger-ingredients.png"
+            alt="Ingredients: Carbonated Water, Raw Ginger, Organic Cane Sugar, Salt, Acids and Preservatives, Dried Ginger Extract"
+            className="product__ingredients-img"
+          />
+          <div className="ginger-ale__pack-options">
+            {product.packs.map(pack => (
+              <button
+                key={pack.id}
+                className={`pack-option ${selectedPack === pack.id ? 'selected' : ''}`}
+                onClick={() => setSelectedPack(pack.id)}
+              >
+                Box of {pack.size}: Rs. {pack.price}/- (incl GST)
               </button>
-              <button className="btn btn--secondary btn--lg ginger-ale__buy" onClick={() => addItem(product.id, selectedPack)}>
-                Buy Now
-              </button>
-            </div>
-          </>
-        )}
-        {isOrangeBoy && (
-          <>
-            <p className="ginger-ale__label">200 ML GLASS BOTTLE</p>
-            <p className="ginger-ale__description">
-              Tastes light, crisp and has a gentle citrus punch which reminds you of Orange, the fruit and not the colour. Made with imported Valencia Oranges from Africa for the most intense orange flavor. Tastes exactly how an orange soft drink should, on a hot sunny day.
-            </p>
-            <ul className="ginger-ale__bullets">
-              <li>NO synthetic flavours or colours.</li>
-              <li>Only 69 calories.</li>
-            </ul>
-            <p className="ginger-ale__ingredients">
-              Ingredients: Carbonated water, Organic Cane Sugar, Cold pressed orange juice, Orange zest, Acids and preservatives, Orange zest extract(made from scratch)
-            </p>
-            <div className="ginger-ale__pack-options">
-              {product.packs.map(pack => (
-                <button
-                  key={pack.id}
-                  className={`pack-option ${selectedPack === pack.id ? 'selected' : ''}`}
-                  onClick={() => setSelectedPack(pack.id)}
-                >
-                  Box of {pack.size}: Rs. {pack.price}/- (incl GST)
-                </button>
-              ))}
-            </div>
-            <div className="ginger-ale__actions">
-              <button className="btn btn--primary btn--lg ginger-ale__cart" onClick={() => addItem(product.id, selectedPack)}>
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  aria-hidden="true"
-                  className="icon"
-                >
-                  <path d="M6 6h15l-1.5 9h-12L6 6z" />
-                  <circle cx="9" cy="21" r="1" />
-                  <circle cx="20" cy="21" r="1" />
-                </svg>
-                Add to Cart
-              </button>
-              <button className="btn btn--secondary btn--lg ginger-ale__buy" onClick={() => addItem(product.id, selectedPack)}>
-                Buy Now
-              </button>
-            </div>
-          </>
-        )}
+            ))}
+          </div>
+          <div className="ginger-ale__actions">
+            <button className="btn btn--primary btn--lg ginger-ale__cart" onClick={() => addItem(product.id, selectedPack)}>
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                aria-hidden="true"
+                className="icon"
+              >
+                <path d="M6 6h15l-1.5 9h-12L6 6z" />
+                <circle cx="9" cy="21" r="1" />
+                <circle cx="20" cy="21" r="1" />
+              </svg>
+              Add to Cart
+            </button>
+            <button className="btn btn--secondary btn--lg ginger-ale__buy" onClick={() => addItem(product.id, selectedPack)}>
+              Buy Now
+            </button>
+          </div>
+        </div>
+
+        <div className="product__media product__media--character">
+          <img
+            src="/right-character.png"
+            alt=""
+            className="product__character-img"
+            aria-hidden="true"
+          />
+        </div>
       </div>
+    </section>
+  )
+}
+
+// ============================================================================
+// ORANGE BOY SECTION
+// ============================================================================
+function OrangeBoySection() {
+  const product = CONFIG.products.orangeBoy
+  const { addItem } = useCart()
+  const [selectedPack, setSelectedPack] = useState(
+    product.defaultPack || (product.packs && product.packs[0] && product.packs[0].id) || ''
+  )
+
+  return (
+    <section
+      id="orange-boy"
+      className="product product--orange-boy"
+      aria-label="Orange Boy"
+    >
+      <img
+        src="/section-leaves-left.png"
+        alt=""
+        className="product__leaves-bg"
+        aria-hidden="true"
+      />
+      <div className="product__layout">
+        <div className="product__media product__media--character">
+          <img
+            src="/left-character.png"
+            alt=""
+            className="product__character-img"
+            aria-hidden="true"
+          />
+        </div>
+
+        <div className="product__content-wrapper">
+          <p className="ginger-ale__label">200 ML GLASS BOTTLE</p>
+          <p className="ginger-ale__description">
+            Tastes light, crisp and has a gentle citrus punch which reminds you of Orange, the fruit and not the colour. Made with imported Valencia Oranges from Africa for the most intense orange flavor. Tastes exactly how an orange soft drink should, on a hot sunny day.
+          </p>
+          <ul className="ginger-ale__bullets">
+            <li>NO synthetic flavours or colours.</li>
+            <li>Only 69 calories.</li>
+          </ul>
+          <img
+            src="/orange-ingredients.png"
+            alt="Ingredients: Carbonated Water, Cold Pressed Orange Juice, Organic Cane Sugar, Acids and Preservatives, Orange Zest, Orange Zest Extract"
+            className="product__ingredients-img"
+          />
+          <div className="ginger-ale__pack-options">
+            {product.packs.map(pack => (
+              <button
+                key={pack.id}
+                className={`pack-option ${selectedPack === pack.id ? 'selected' : ''}`}
+                onClick={() => setSelectedPack(pack.id)}
+              >
+                Box of {pack.size}: Rs. {pack.price}/- (incl GST)
+              </button>
+            ))}
+          </div>
+          <div className="ginger-ale__actions">
+            <button className="btn btn--primary btn--lg ginger-ale__cart" onClick={() => addItem(product.id, selectedPack)}>
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                aria-hidden="true"
+                className="icon"
+              >
+                <path d="M6 6h15l-1.5 9h-12L6 6z" />
+                <circle cx="9" cy="21" r="1" />
+                <circle cx="20" cy="21" r="1" />
+              </svg>
+              Add to Cart
+            </button>
+            <button className="btn btn--secondary btn--lg ginger-ale__buy" onClick={() => addItem(product.id, selectedPack)}>
+              Buy Now
+            </button>
+          </div>
+        </div>
+
+        <div className="product__media product__media--bottle">
+          <img
+            src="/orange-boy-bottle.png"
+            alt="Eldersons Orange Boy 200ml Glass Bottle"
+            className="product__bottle-img"
+          />
+        </div>
+      </div>
+    </section>
+  )
+}
+
+// ============================================================================
+// LOCATE US SECTION (Dynamic Goa Map + Collapsible Details + Admin-Managed Store Lists)
+// ============================================================================
+const STORES_STORAGE_KEY = 'eldersons_stores_v1'
+
+const DEFAULT_STORES = {
+  northGoa: [
+    {
+      id: 'ng-1',
+      name: 'Eldersons Flagship Pantry',
+      area: 'Panjim',
+      address: '18th June Road, Near Municipal Garden, Panjim, North Goa 403001',
+      timings: '10:00 AM – 9:30 PM',
+      x: 175,
+      y: 235,
+    },
+    {
+      id: 'ng-2',
+      name: 'Assagao Craft Corner',
+      area: 'Assagao',
+      address: 'Bairo Alto, Mapusa–Anjuna Road, Assagao, North Goa 403507',
+      timings: '9:30 AM – 10:00 PM',
+      x: 152,
+      y: 162,
+    },
+    {
+      id: 'ng-3',
+      name: 'Mapusa Fresh Mart',
+      area: 'Mapusa',
+      address: 'Shop 4, Municipal Market Complex, Mapusa, North Goa 403507',
+      timings: '9:00 AM – 9:00 PM',
+      x: 185,
+      y: 150,
+    },
+    {
+      id: 'ng-4',
+      name: 'Calangute Beach Provisions',
+      area: 'Calangute',
+      address: 'Holiday Street, Gauravaddo, Calangute, North Goa 403516',
+      timings: '10:00 AM – 11:00 PM',
+      x: 146,
+      y: 196,
+    },
+  ],
+  southGoa: [
+    {
+      id: 'sg-1',
+      name: 'Margao Heritage Grocers',
+      area: 'Margao',
+      address: 'Abade Faria Road, Comba, Margao, South Goa 403601',
+      timings: '9:00 AM – 9:00 PM',
+      x: 245,
+      y: 365,
+    },
+    {
+      id: 'sg-2',
+      name: 'Vasco Harbour Beverages',
+      area: 'Vasco da Gama',
+      address: 'Swatantra Path, Near Pilot Point, Vasco, South Goa 403802',
+      timings: '10:00 AM – 9:30 PM',
+      x: 175,
+      y: 300,
+    },
+    {
+      id: 'sg-3',
+      name: 'Colva Coast General Store',
+      area: 'Colva',
+      address: 'Colva Beach Road, 4th Ward, Colva, South Goa 403708',
+      timings: '9:30 AM – 10:30 PM',
+      x: 215,
+      y: 375,
+    },
+    {
+      id: 'sg-4',
+      name: 'Palolem Sun & Soda',
+      area: 'Canacona',
+      address: 'Palolem Beach Road, Canacona, South Goa 403702',
+      timings: '10:00 AM – 10:30 PM',
+      x: 270,
+      y: 475,
+    },
+  ],
+}
+
+function loadStores() {
+  try {
+    const raw = localStorage.getItem(STORES_STORAGE_KEY)
+    if (raw) {
+      const parsed = JSON.parse(raw)
+      if (parsed && Array.isArray(parsed.northGoa) && Array.isArray(parsed.southGoa)) {
+        return parsed
+      }
+    }
+  } catch {
+    // fallback to defaults
+  }
+  return DEFAULT_STORES
+}
+
+function LocateUsSection() {
+  const [stores, setStores] = useState(loadStores)
+  const [activeRegion, setActiveRegion] = useState(null) // null | 'southGoa' | 'northGoa'
+  const [detailsCollapsed, setDetailsCollapsed] = useState(false)
+  const [hoveredStore, setHoveredStore] = useState(null)
+  const [mapFocus, setMapFocus] = useState('all') // 'all' | 'north' | 'south'
+  const [adminOpen, setAdminOpen] = useState(false)
+  const [adminTab, setAdminTab] = useState('northGoa')
+  const [newStore, setNewStore] = useState({ name: '', area: '', address: '', timings: '10:00 AM – 9:30 PM' })
+  const [editingId, setEditingId] = useState(null)
+  const [editDraft, setEditDraft] = useState({ name: '', area: '', address: '', timings: '' })
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORES_STORAGE_KEY, JSON.stringify(stores))
+    } catch {
+      // ignore storage errors
+    }
+  }, [stores])
+
+  const handleOpenRegion = (region) => {
+    if (activeRegion === region) {
+      setActiveRegion(null)
+      setDetailsCollapsed(false)
+    } else {
+      setActiveRegion(region)
+      setDetailsCollapsed(true)
+    }
+  }
+
+  const handleBackToMap = () => {
+    setActiveRegion(null)
+    setDetailsCollapsed(false)
+  }
+
+  const handleAddStore = (e) => {
+    e.preventDefault()
+    if (!newStore.name.trim() || !newStore.area.trim()) return
+    const isNorth = adminTab === 'northGoa'
+    const entry = {
+      id: `${adminTab}-${Date.now()}`,
+      name: newStore.name.trim(),
+      area: newStore.area.trim(),
+      address: newStore.address.trim() || `${newStore.area.trim()}, ${isNorth ? 'North Goa' : 'South Goa'}`,
+      timings: newStore.timings.trim() || '10:00 AM – 9:30 PM',
+      x: isNorth ? 165 + Math.floor(Math.random() * 40 - 20) : 230 + Math.floor(Math.random() * 45 - 20),
+      y: isNorth ? 190 + Math.floor(Math.random() * 55 - 25) : 370 + Math.floor(Math.random() * 85 - 40),
+    }
+    setStores(prev => ({
+      ...prev,
+      [adminTab]: [...prev[adminTab], entry],
+    }))
+    setNewStore({ name: '', area: '', address: '', timings: '10:00 AM – 9:30 PM' })
+  }
+
+  const handleDeleteStore = (region, id) => {
+    setStores(prev => ({
+      ...prev,
+      [region]: prev[region].filter(s => s.id !== id),
+    }))
+  }
+
+  const handleStartEdit = (store) => {
+    setEditingId(store.id)
+    setEditDraft({ name: store.name, area: store.area, address: store.address, timings: store.timings })
+  }
+
+  const handleSaveEdit = (region, id) => {
+    setStores(prev => ({
+      ...prev,
+      [region]: prev[region].map(s => (s.id === id ? { ...s, ...editDraft } : s)),
+    }))
+    setEditingId(null)
+  }
+
+  const handleResetStores = () => {
+    setStores(DEFAULT_STORES)
+  }
+
+  const viewBoxByFocus = {
+    all: '60 60 320 480',
+    north: '80 75 230 230',
+    south: '110 250 260 280',
+  }
+
+  const allPins = [
+    ...stores.northGoa.map(s => ({ ...s, region: 'northGoa' })),
+    ...stores.southGoa.map(s => ({ ...s, region: 'southGoa' })),
+  ]
+
+  const activeList = activeRegion ? stores[activeRegion] : []
+  const isListOpen = activeRegion !== null
+
+  return (
+    <section id="locate-us" className="locate-us" aria-labelledby="locate-us-heading">
+      <div className="locate-us__inner container">
+        <div className="locate-us__header">
+          <h2 id="locate-us-heading" className="locate-us__headline">LOCATE US</h2>
+          <p className="locate-us__subheadline">Goa State Store Locator &amp; Pan-India Delivery</p>
+        </div>
+
+        {/* Collapsible Map + Right Details Stage */}
+        <div className={`locate-us__stage ${isListOpen ? 'locate-us__stage--collapsed' : ''}`}>
+          {/* Centre: Dynamic Goa-Only Map */}
+          <div className="locate-us__map-card">
+            <div className="locate-us__map-toolbar">
+              <span className="locate-us__map-badge">GOA STATE ONLY</span>
+              <div className="locate-us__zoom-controls" role="group" aria-label="Map region focus">
+                <button
+                  type="button"
+                  className={`locate-us__zoom-btn ${mapFocus === 'all' ? 'active' : ''}`}
+                  onClick={() => setMapFocus('all')}
+                >
+                  All Goa
+                </button>
+                <button
+                  type="button"
+                  className={`locate-us__zoom-btn ${mapFocus === 'north' ? 'active' : ''}`}
+                  onClick={() => setMapFocus('north')}
+                >
+                  North
+                </button>
+                <button
+                  type="button"
+                  className={`locate-us__zoom-btn ${mapFocus === 'south' ? 'active' : ''}`}
+                  onClick={() => setMapFocus('south')}
+                >
+                  South
+                </button>
+              </div>
+            </div>
+
+            <div className="locate-us__map-canvas">
+              <svg
+                viewBox={viewBoxByFocus[mapFocus]}
+                className="locate-us__svg"
+                role="img"
+                aria-label="Interactive map of Goa showing North Goa and South Goa store locations"
+              >
+                <defs>
+                  <linearGradient id="goaSeaGrad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stopColor="#e8f4fc" />
+                    <stop offset="100%" stopColor="#d4ebfb" />
+                  </linearGradient>
+                </defs>
+                <rect x="0" y="0" width="500" height="620" fill="url(#goaSeaGrad)" />
+
+                {/* North Goa silhouette */}
+                <path
+                  d="M148,92 L188,88 L225,112 L254,142 L265,182 L248,225 L220,250 L180,258 L148,248 L134,210 L138,162 L134,124 Z"
+                  className={`goa-region ${mapFocus === 'north' ? 'goa-region--active' : ''}`}
+                  onClick={() => setMapFocus(mapFocus === 'north' ? 'all' : 'north')}
+                />
+
+                {/* South Goa silhouette */}
+                <path
+                  d="M148,248 L180,258 L220,250 L248,225 L278,255 L298,312 L308,376 L296,435 L295,495 L268,512 L245,480 L225,430 L198,382 L175,342 L152,302 L154,274 Z"
+                  className={`goa-region goa-region--south ${mapFocus === 'south' ? 'goa-region--active' : ''}`}
+                  onClick={() => setMapFocus(mapFocus === 'south' ? 'all' : 'south')}
+                />
+
+                {/* Region labels */}
+                <text x="195" y="130" className="goa-label">NORTH GOA</text>
+                <text x="235" y="335" className="goa-label">SOUTH GOA</text>
+                <text x="95" y="380" className="goa-sea-label" transform="rotate(-75 95 380)">ARABIAN SEA</text>
+
+                {/* Dynamic Store Pins */}
+                {allPins.map(pin => {
+                  const isActive = hoveredStore && hoveredStore.id === pin.id
+                  return (
+                    <g
+                      key={pin.id}
+                      transform={`translate(${pin.x}, ${pin.y})`}
+                      className={`goa-pin ${isActive ? 'goa-pin--active' : ''}`}
+                      onMouseEnter={() => setHoveredStore(pin)}
+                      onClick={() => setHoveredStore(pin)}
+                    >
+                      <circle r="12" className="goa-pin__pulse" />
+                      <circle r="6" className="goa-pin__dot" />
+                    </g>
+                  )
+                })}
+              </svg>
+
+              {hoveredStore && (
+                <div className="locate-us__tooltip" role="status">
+                  <strong>{hoveredStore.name}</strong>
+                  <span>{hoveredStore.area} • {hoveredStore.timings}</span>
+                  <small>{hoveredStore.address}</small>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Right: Collapsible Shipping & Store Details */}
+          <aside className={`locate-us__details ${detailsCollapsed || isListOpen ? 'locate-us__details--collapsed' : ''}`}>
+            <button
+              type="button"
+              className="locate-us__collapse-toggle"
+              onClick={() => setDetailsCollapsed(prev => !prev)}
+              aria-expanded={!detailsCollapsed}
+            >
+              <span>SHIPPING &amp; AVAILABILITY</span>
+              <span>{detailsCollapsed ? '+' : '−'}</span>
+            </button>
+
+            {!detailsCollapsed && !isListOpen && (
+              <div className="locate-us__details-body">
+                <div className="locate-us__info-block">
+                  <h3>We Ship Across India</h3>
+                  <p>
+                    Craving Eldersons outside Goa? Order online anytime — we deliver across India straight from our coastal brewery to your doorstep.
+                  </p>
+                </div>
+                <div className="locate-us__info-block">
+                  <h3>Find Us in Stores Across Goa</h3>
+                  <p>
+                    Prefer picking up chilled bottles locally? Eldersons is stocked at partner stores, bottle shops, and cafes across North &amp; South Goa.
+                  </p>
+                </div>
+                <div className="locate-us__stats">
+                  <div className="locate-us__stat">
+                    <strong>{stores.northGoa.length}</strong>
+                    <span>North Goa Stores</span>
+                  </div>
+                  <div className="locate-us__stat">
+                    <strong>{stores.southGoa.length}</strong>
+                    <span>South Goa Stores</span>
+                  </div>
+                </div>
+              </div>
+            )}
+          </aside>
+        </div>
+
+        {/* Two Store List Trigger Buttons Below Map */}
+        <div className="locate-us__tabs">
+          <button
+            type="button"
+            className={`btn btn--lg ${activeRegion === 'southGoa' ? 'btn--primary' : 'btn--secondary'} locate-us__tab-btn`}
+            onClick={() => handleOpenRegion('southGoa')}
+            aria-expanded={activeRegion === 'southGoa'}
+          >
+            South Goa Stores ({stores.southGoa.length})
+          </button>
+          <button
+            type="button"
+            className={`btn btn--lg ${activeRegion === 'northGoa' ? 'btn--primary' : 'btn--secondary'} locate-us__tab-btn`}
+            onClick={() => handleOpenRegion('northGoa')}
+            aria-expanded={activeRegion === 'northGoa'}
+          >
+            North Goa Stores ({stores.northGoa.length})
+          </button>
+        </div>
+
+        {/* Expanded Store List Panel (opens when either button is tapped) */}
+        {isListOpen && (
+          <div className="locate-us__store-panel" role="region" aria-label={activeRegion === 'southGoa' ? 'South Goa Stores' : 'North Goa Stores'}>
+            <div className="locate-us__store-panel-header">
+              <div>
+                <h3>{activeRegion === 'southGoa' ? 'SOUTH GOA STORES' : 'NORTH GOA STORES'}</h3>
+                <p>Chilled bottles available in-store</p>
+              </div>
+              <div className="locate-us__store-panel-actions">
+                <button type="button" className="btn btn--outline" onClick={handleBackToMap}>
+                  ← Back to Goa Map
+                </button>
+                <button type="button" className="btn btn--secondary" onClick={() => { setAdminTab(activeRegion); setAdminOpen(true) }}>
+                  Admin Portal
+                </button>
+              </div>
+            </div>
+
+            {activeList.length === 0 ? (
+              <p className="locate-us__empty">No stores listed in this region yet. Add stores via the Admin Portal.</p>
+            ) : (
+              <ul className="locate-us__store-grid">
+                {activeList.map(store => (
+                  <li key={store.id} className="locate-us__store-card">
+                    <span className="locate-us__store-area">{store.area}</span>
+                    <h4>{store.name}</h4>
+                    <p>{store.address}</p>
+                    <span className="locate-us__store-timings">{store.timings}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+
+        <div className="locate-us__admin-bar">
+          <button type="button" className="locate-us__admin-trigger" onClick={() => setAdminOpen(true)}>
+            Manage Stores (Admin Portal)
+          </button>
+        </div>
+      </div>
+
+      {/* Admin Portal Modal for updating North & South Goa store lists */}
+      {adminOpen && (
+        <div className="locate-admin__overlay" role="dialog" aria-modal="true" aria-label="Store Admin Portal">
+          <div className="locate-admin__modal">
+            <div className="locate-admin__header">
+              <h3>STORE ADMIN PORTAL</h3>
+              <button type="button" className="locate-admin__close" onClick={() => setAdminOpen(false)} aria-label="Close Admin Portal">×</button>
+            </div>
+
+            <div className="locate-admin__tabs">
+              <button
+                type="button"
+                className={`pack-option ${adminTab === 'northGoa' ? 'selected' : ''}`}
+                onClick={() => { setAdminTab('northGoa'); setEditingId(null) }}
+              >
+                North Goa Stores ({stores.northGoa.length})
+              </button>
+              <button
+                type="button"
+                className={`pack-option ${adminTab === 'southGoa' ? 'selected' : ''}`}
+                onClick={() => { setAdminTab('southGoa'); setEditingId(null) }}
+              >
+                South Goa Stores ({stores.southGoa.length})
+              </button>
+            </div>
+
+            <form className="locate-admin__form" onSubmit={handleAddStore}>
+              <input
+                type="text"
+                placeholder="Store Name *"
+                value={newStore.name}
+                onChange={e => setNewStore(prev => ({ ...prev, name: e.target.value }))}
+                required
+              />
+              <input
+                type="text"
+                placeholder="Area (e.g. Panjim, Margao) *"
+                value={newStore.area}
+                onChange={e => setNewStore(prev => ({ ...prev, area: e.target.value }))}
+                required
+              />
+              <input
+                type="text"
+                placeholder="Full Address"
+                value={newStore.address}
+                onChange={e => setNewStore(prev => ({ ...prev, address: e.target.value }))}
+              />
+              <input
+                type="text"
+                placeholder="Timings"
+                value={newStore.timings}
+                onChange={e => setNewStore(prev => ({ ...prev, timings: e.target.value }))}
+              />
+              <button type="submit" className="btn btn--primary">Add Store</button>
+            </form>
+
+            <ul className="locate-admin__list">
+              {stores[adminTab].map(store => (
+                <li key={store.id} className="locate-admin__item">
+                  {editingId === store.id ? (
+                    <div className="locate-admin__edit-row">
+                      <input value={editDraft.name} onChange={e => setEditDraft(p => ({ ...p, name: e.target.value }))} placeholder="Name" />
+                      <input value={editDraft.area} onChange={e => setEditDraft(p => ({ ...p, area: e.target.value }))} placeholder="Area" />
+                      <input value={editDraft.address} onChange={e => setEditDraft(p => ({ ...p, address: e.target.value }))} placeholder="Address" />
+                      <input value={editDraft.timings} onChange={e => setEditDraft(p => ({ ...p, timings: e.target.value }))} placeholder="Timings" />
+                      <div className="locate-admin__item-btns">
+                        <button type="button" className="pack-option selected" onClick={() => handleSaveEdit(adminTab, store.id)}>Save</button>
+                        <button type="button" className="pack-option" onClick={() => setEditingId(null)}>Cancel</button>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <div>
+                        <strong>{store.name}</strong> <span>({store.area})</span>
+                        <div className="locate-admin__addr">{store.address} • {store.timings}</div>
+                      </div>
+                      <div className="locate-admin__item-btns">
+                        <button type="button" className="pack-option" onClick={() => handleStartEdit(store)}>Edit</button>
+                        <button type="button" className="pack-option" onClick={() => handleDeleteStore(adminTab, store.id)}>Delete</button>
+                      </div>
+                    </>
+                  )}
+                </li>
+              ))}
+            </ul>
+
+            <div className="locate-admin__footer">
+              <button type="button" className="locate-us__admin-trigger" onClick={handleResetStores}>
+                Reset to Default Goa Stores
+              </button>
+              <button type="button" className="btn btn--secondary" onClick={() => setAdminOpen(false)}>
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   )
 }
@@ -667,9 +1263,10 @@ function App() {
       <Navigation />
       <main>
         <Hero />
-        <BrandPlaceholder />
-        <ProductSection product={CONFIG.products.gingerAle} />
-        <ProductSection product={CONFIG.products.orangeBoy} />
+        <AboutUsSection />
+        <GingerAleSection />
+        <OrangeBoySection />
+        <LocateUsSection />
         <BusinessSection />
         <SupportSection />
         <FooterSection />

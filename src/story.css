@@ -1,0 +1,192 @@
+.storefront {
+  --story-edge: clamp(1.5rem, 5svh, 3.5rem);
+  --story-warmth: color-mix(in srgb, var(--pantone-cream) 45%, var(--color-white));
+}
+
+.storefront > :not(.hero) {
+  scroll-margin-top: var(--nav-height-scrolled);
+}
+
+.storefront > .about-us {
+  background: linear-gradient(
+    var(--color-white),
+    var(--story-warmth) var(--story-edge),
+    var(--story-warmth) calc(100% - var(--story-edge)),
+    var(--color-white)
+  );
+}
+
+.storefront > .locate-us {
+  background: linear-gradient(var(--color-white), var(--locator-background) var(--story-edge));
+}
+
+.hero__wordmark-tm,
+.footer__wordmark sup {
+  position: absolute;
+  top: 0.35em;
+  right: -0.9em;
+  color: var(--pantone-blue);
+  font-weight: 900;
+  line-height: 1;
+}
+
+.hero__flavour-name sup,
+.mobile-flavours__title sup {
+  font: inherit;
+  font-size: 0.42em;
+  letter-spacing: 0;
+  line-height: 0;
+  margin-inline: 0.12em;
+  vertical-align: super;
+}
+
+.hero__bottle-card--ginger-ale .hero__flavour-name {
+  text-shadow: 2px 2px var(--pantone-yellow);
+}
+
+.footer__wordmark {
+  position: relative;
+}
+
+.footer__wordmark .footer__logo {
+  display: block;
+  filter: brightness(0) invert(1);
+}
+
+.footer__wordmark sup {
+  color: var(--pantone-yellow);
+}
+
+.ingredients {
+  width: 100%;
+  padding-block: 0.65rem;
+  border-block: 1px solid var(--pantone-cream);
+}
+
+.ingredients h3 {
+  margin: 0 0 0.45rem;
+  font-size: 0.82rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ingredients ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.35rem 0.85rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ingredients li {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.ingredients svg {
+  width: 1.2rem;
+  height: 1.2rem;
+  flex: none;
+  color: var(--pantone-blue);
+}
+
+.locate-us__announcement {
+  margin: 0 0 clamp(1rem, 3vw, 1.75rem);
+  padding: 0.5rem 0.8rem;
+  background: var(--pantone-yellow);
+  color: var(--pantone-ink);
+  text-align: center;
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.b2b__whatsapp {
+  display: none;
+}
+
+.location__contact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  margin: 0 auto var(--space-10);
+  padding: 1.15rem 0.75rem;
+  border-block: 1px solid var(--pantone-blue);
+}
+
+.location__contact-item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.5rem 0.8rem;
+  background: var(--pantone-cream);
+  color: var(--pantone-ink);
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.location__contact-item[href]:hover {
+  background: var(--pantone-yellow);
+}
+
+.location__contact-item[aria-disabled="true"],
+.support__option[aria-disabled="true"] {
+  opacity: 0.65;
+}
+
+.location__contact-icon {
+  width: 1.1rem;
+  height: 1.1rem;
+  color: var(--pantone-blue);
+}
+
+@media (max-width: 768px) {
+  .storefront > :not(.hero) {
+    scroll-margin-top: 3.5rem;
+  }
+
+  .storefront > .about-us {
+    --story-warmth: var(--pantone-cream);
+  }
+
+  .storefront > .locate-us {
+    background: linear-gradient(
+      var(--color-white),
+      var(--locator-background) var(--story-edge),
+      var(--locator-background) calc(100% - var(--story-edge)),
+      var(--color-white)
+    );
+  }
+
+  .ingredients li {
+    justify-content: center;
+  }
+
+  .b2b__whatsapp {
+    display: grid;
+    place-items: center;
+    justify-self: center;
+    min-height: 50px;
+    width: min(100%, 23rem);
+    padding: 0.65rem 1rem;
+    border-radius: 999px;
+    background: var(--pantone-yellow);
+    color: var(--pantone-ink);
+    font-weight: 800;
+    text-decoration: none;
+  }
+
+  .b2b__whatsapp:hover {
+    background: var(--pantone-ink);
+    color: var(--pantone-yellow);
+  }
+}

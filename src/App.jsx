@@ -1,15 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react'
+import Checkout from './Checkout'
+import { LandingPackPrices, MobileFlavours, ProductIngredients, ProductTitle } from './MobileShop'
 
 // Configuration - Single source of truth for business data
 const CONFIG = {
-  // Contact information (verify from official website)
-  phone: '+91-832-240-XXXX', // TODO: Verify from eldersonsbrews.com
-  whatsapp: '91832240XXXX',  // TODO: Verify from eldersonsbrews.com
-  email: 'hello@eldersonsbrews.com', // TODO: Verify
-  address: {
-    line1: 'Eldersons Brews',
-    line2: 'Panjim, Goa, India',
-  },
+  phone: import.meta.env.VITE_ELDERSONS_PHONE,
+  whatsapp: import.meta.env.VITE_ELDERSONS_WHATSAPP?.replace(/[^0-9]/g, ''),
+  email: import.meta.env.VITE_ELDERSONS_EMAIL || 'hello@eldersonsbrews.com',
   // Social URLs
   social: {
     instagram: 'https://instagram.com/eldersonsbrews',
@@ -49,14 +46,50 @@ const CONFIG = {
   ],
 }
 
+const businessMessage = 'Hi Eldersons™, I would like to discuss a business partnership. My business name and city are: '
+
+function whatsappUrl(message) {
+  return `https://wa.me/${CONFIG.whatsapp || ''}?text=${encodeURIComponent(message)}`
+}
+
 // Cart state management
 const CartContext = React.createContext(null)
+const cartStorageKey = 'eldersons-cart'
 
-function CartProvider({ children }) {
-  const [items, setItems] = useState([])
+function getCartLines(items) {
+  return items.flatMap(item => {
+    const product = Object.values(CONFIG.products).find(product => product.id === item.productId)
+    const pack = product?.packs.find(pack => pack.id === item.packId)
+    return pack && Number.isSafeInteger(item.quantity) && item.quantity > 0
+      ? [{ ...item, product, pack }]
+      : []
+  })
+}
+
+function loadCart() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(cartStorageKey))
+    return Array.isArray(saved) ? getCartLines(saved.filter(Boolean)).map(({ productId, packId, quantity }) => ({
+      productId, packId, quantity,
+    })) : []
+  } catch {
+    return []
+  }
+}
+
+function CartProvider({ children, openCheckout }) {
+  const [items, setItems] = useState(loadCart)
   const [isOpen, setIsOpen] = useState(false)
 
-  const addItem = (productId, packId, quantity = 1) => {
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(cartStorageKey, JSON.stringify(items))
+    } catch {
+      // Keep the cart available in memory when storage is unavailable.
+    }
+  }, [items])
+
+  const addItem = (productId, packId, quantity = 1, showCart = true) => {
     setItems(prev => {
       const existing = prev.find(i => i.productId === productId && i.packId === packId)
       if (existing) {
@@ -64,7 +97,17 @@ function CartProvider({ children }) {
       }
       return [...prev, { productId, packId, quantity }]
     })
-    setIsOpen(true)
+    if (showCart) setIsOpen(true)
+  }
+
+  const checkout = () => {
+    setIsOpen(false)
+    openCheckout()
+  }
+
+  const buyNow = (productId, packId) => {
+    addItem(productId, packId, 1, false)
+    checkout()
   }
 
   const removeItem = (productId, packId) => {
@@ -84,7 +127,7 @@ function CartProvider({ children }) {
   const totalItems = items.reduce((sum, i) => sum + i.quantity, 0)
 
   return (
-    <CartContext.Provider value={{ items, isOpen, setIsOpen, addItem, removeItem, updateQuantity, totalItems }}>
+    <CartContext.Provider value={{ items, isOpen, setIsOpen, addItem, removeItem, updateQuantity, totalItems, checkout, buyNow }}>
       {children}
     </CartContext.Provider>
   )
@@ -100,6 +143,8 @@ function useCart() {
 function Navigation() {
   const [scrolled, setScrolled] = useState(false)
   const [visible, setVisible] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const menuButton = useRef(null)
   const { totalItems, setIsOpen } = useCart()
 
   useEffect(() => {
@@ -115,17 +160,44 @@ function Navigation() {
   const scrollToSection = (id) => {
     const element = document.getElementById(id)
     if (element) {
-      const top = element.getBoundingClientRect().top + window.scrollY
-      window.scrollTo({ top, behavior: 'smooth' })
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      setMenuOpen(false)
+      element.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'instant' : 'smooth' })
     }
   }
 
   return (
-    <nav className={`nav ${scrolled ? 'nav--scrolled' : ''} ${visible ? 'nav--visible' : ''}`} role="navigation" aria-label="Main navigation">
-      <a href="#hero" className="nav__brand" aria-label="Eldersons Brews - Home" onClick={e => { e.preventDefault(); scrollToSection('hero') }}>
-        <img src="/es-monogram.png" alt="Eldersons Brews" className="nav__logo" />
+    <nav
+      className={`nav ${scrolled ? 'nav--scrolled' : ''} ${visible ? 'nav--visible' : ''}`}
+      role="navigation"
+      aria-label="Main navigation"
+      onKeyDown={event => {
+        if (event.key === 'Escape' && menuOpen) {
+          setMenuOpen(false)
+          menuButton.current.focus()
+        }
+      }}
+    >
+      <button
+        ref={menuButton}
+        type="button"
+        className="nav__mobile-toggle"
+        aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+        aria-expanded={menuOpen}
+        aria-controls="site-navigation"
+        onClick={() => setMenuOpen(open => !open)}
+      >
+        <span aria-hidden="true" />
+        <span aria-hidden="true" />
+        <span aria-hidden="true" />
+      </button>
+      <a href="#hero" className="nav__brand" aria-label="Eldersons™ Brews - Home" onClick={e => { e.preventDefault(); scrollToSection('hero') }}>
+        <img src="/es-monogram.png" alt="Eldersons™ Brews" className="nav__logo" />
       </a>
-      <ul className="nav__links">
+      <ul className={`nav__links${menuOpen ? ' nav__links--open' : ''}`} id="site-navigation">
+        <li className="nav__mobile-about">
+          <a href="#about-us" className="nav__link" onClick={event => { event.preventDefault(); scrollToSection('about-us') }}>About Us</a>
+        </li>
         {CONFIG.sections.map(section => (
           <li key={section.id}>
             <a href={`#${section.id}`} className="nav__link" onClick={e => { e.preventDefault(); scrollToSection(section.id) }}>
@@ -136,7 +208,7 @@ function Navigation() {
       </ul>
       <button
         className="nav__cart"
-        onClick={() => setIsOpen(true)}
+        onClick={() => { setMenuOpen(false); setIsOpen(true) }}
         aria-label={`Shopping cart, ${totalItems} items`}
       >
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
@@ -152,8 +224,37 @@ function Navigation() {
 }
 
 // Hero Section - Centered yellow logo with PC-only flanking bottles
+function DesktopLandingPurchase({ product }) {
+  const { buyNow } = useCart()
+  const [selectedPack, setSelectedPack] = useState(product.defaultPack)
+  const [smallPack, largePack] = product.packs
+
+  function renderPack(pack) {
+    return (
+      <button type="button" className="hero__pack-choice" aria-pressed={selectedPack === pack.id} onClick={() => setSelectedPack(pack.id)}>
+        Box of {pack.size}
+      </button>
+    )
+  }
+
+  return (
+    <div className="hero__purchase" role="group" aria-label={`Choose a pack of ${product.name}`}>
+      {renderPack(smallPack)}
+      <button
+        type="button"
+        className="btn btn--secondary hero__buy-btn"
+        aria-label={`Buy ${product.name} now`}
+        onClick={() => buyNow(product.id, selectedPack)}
+      >
+        Buy Now<span className="hero__buy-product"> {product.name}</span>
+      </button>
+      {renderPack(largePack)}
+    </div>
+  )
+}
+
 function Hero() {
-  const { addItem } = useCart()
+  const products = [CONFIG.products.gingerAle, CONFIG.products.orangeBoy]
 
   return (
     <section id="hero" className="hero" aria-labelledby="hero-title">
@@ -161,43 +262,26 @@ function Hero() {
       <div className="hero__logo-stack" id="hero-title">
         <img
           src="/logo-yellow-text.png"
-          alt="Eldersons Brews"
+          alt="Eldersons™ Brews"
           className="hero__logo-main"
         />
+        <sup className="hero__wordmark-tm" aria-hidden="true">™</sup>
       </div>
 
-      {/* PC-only left & right bottles with Buy Now buttons */}
+      {/* Product shortcuts on the landing page */}
       <div className="hero__bottles-stage">
-        <div className="hero__bottle-card">
-          <img
-            src="/ginger-ale-bottle.png"
-            alt="Eldersons Ginger Ale"
-            className="hero__bottle-card-img"
-          />
-          <button
-            type="button"
-            className="btn btn--secondary hero__buy-btn"
-            onClick={() => addItem(CONFIG.products.gingerAle.id, CONFIG.products.gingerAle.defaultPack)}
-          >
-            Buy Now
-          </button>
-        </div>
-
-        <div className="hero__bottle-card">
-          <img
-            src="/orange-boy-bottle.png"
-            alt="Eldersons Orange Boy"
-            className="hero__bottle-card-img"
-          />
-          <button
-            type="button"
-            className="btn btn--secondary hero__buy-btn"
-            onClick={() => addItem(CONFIG.products.orangeBoy.id, CONFIG.products.orangeBoy.defaultPack)}
-          >
-            Buy Now
-          </button>
-        </div>
+        {products.map(product => (
+            <div className={`hero__bottle-card hero__bottle-card--${product.id}`} key={product.id}>
+              <img src={productPhotos[product.id][0]} alt={`Eldersons™ ${product.name}`} className="hero__bottle-card-img" />
+              <div className="hero__product-details">
+                <h2 className="hero__flavour-name">Eldersons<sup>™</sup> {product.id === 'orange-boy' ? 'Orange boy' : product.name}</h2>
+                <LandingPackPrices packs={product.packs} />
+              </div>
+              <DesktopLandingPurchase product={product} />
+            </div>
+        ))}
       </div>
+      <MobileFlavours products={products} photos={productPhotos} PurchaseControls={ProductPurchaseControls} />
     </section>
   )
 }
@@ -231,7 +315,7 @@ function AboutUsSection() {
           className="about-us__logo"
         />
         <p className="about-us__text">
-          Eldersons is a homegrown soft drink brand from the coast of Goa. Real fruit, real flavour, it’s as simple as that. While everyone else is busy out-functioning each other, we focused on what matters: the ingredients and the taste. And we’ve paid extra careful attention to both to make sure you get what you’re worth.
+          Eldersons™ is a homegrown soft drink brand from the coast of Goa. Real fruit, real flavour, it’s as simple as that. While everyone else is busy out-functioning each other, we focused on what matters: the ingredients and the taste. And we’ve paid extra careful attention to both to make sure you get what you’re worth.
         </p>
       </div>
     </section>
@@ -241,12 +325,152 @@ function AboutUsSection() {
 // ============================================================================
 // GINGER ALE SECTION
 // ============================================================================
+const gingerAleImages = [
+  'MUN07619-Edit-2.jpg',
+  'MUN08591-2.jpg',
+  'MUN08591-2.png',
+  'MUN08594.jpg',
+  'MUN08595.jpg',
+]
+const orangeBoyImages = [
+  'MUN07561.jpg',
+  'MUN08596.jpg',
+  'MUN08598.jpg',
+  'MUN08599.jpg',
+  'MUN07583.png',
+]
+
+const productPhotos = Object.fromEntries([
+  ['ginger-ale', gingerAleImages],
+  ['orange-boy', orangeBoyImages],
+].map(([id, files]) => [id, [
+  `/${id}-bottle.png`,
+  ...files.map(file => `/product-photos/${id}/${file}`),
+]]))
+
+function ProductGallery({ product, images }) {
+  const [imageIndex, setImageIndex] = useState(0)
+  const isCover = imageIndex === 0
+  const photo = images[imageIndex]
+
+  function changeImage(direction) {
+    setImageIndex(index => (index + direction + images.length) % images.length)
+  }
+
+  function moveLens(event) {
+    if (event.pointerType !== 'mouse') return
+
+    const frame = event.currentTarget
+    const { left, top, width, height } = frame.getBoundingClientRect()
+    frame.style.setProperty('--lens-x', `${(event.clientX - left) / width * 100}%`)
+    frame.style.setProperty('--lens-y', `${(event.clientY - top) / height * 100}%`)
+    frame.dataset.zoom = 'active'
+  }
+
+  function closeLens(event) {
+    delete event.currentTarget.dataset.zoom
+  }
+
+  return (
+    <div className="product__gallery" role="group" aria-label={`${product.name} product images`}>
+      <div className="product__gallery-frame">
+        <div
+          key={photo}
+          className={`product__gallery-image${isCover ? ' product__gallery-image--cover' : ''}`}
+          aria-live="polite"
+          onPointerMove={moveLens}
+          onPointerLeave={closeLens}
+          onPointerCancel={closeLens}
+        >
+          <img src={photo} alt={`${product.name} product photo ${imageIndex + 1} of ${images.length}`} loading="lazy" />
+          <div className="product__gallery-magnified" aria-hidden="true">
+            <img src={photo} alt="" loading="lazy" />
+          </div>
+        </div>
+        <button
+          type="button"
+          className="product__gallery-arrow product__gallery-arrow--previous"
+          aria-label="Previous product image"
+          onClick={() => changeImage(-1)}
+        >
+          <span aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          className="product__gallery-arrow product__gallery-arrow--next"
+          aria-label="Next product image"
+          onClick={() => changeImage(1)}
+        >
+          <span aria-hidden="true" />
+        </button>
+      </div>
+      <div className="product__gallery-dots" role="group" aria-label="Choose a product image">
+        {images.map((image, index) => (
+          <button
+            key={image}
+            type="button"
+            aria-label={`Show image ${index + 1} of ${images.length}`}
+            aria-current={index === imageIndex ? 'true' : undefined}
+            onClick={() => setImageIndex(index)}
+          />
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function ProductPurchaseControls({ product, active = true, compactPacks = false }) {
+  const { addItem, buyNow } = useCart()
+  const [selectedPack, setSelectedPack] = useState(product.defaultPack || product.packs[0]?.id || '')
+  const labelId = React.useId()
+
+  return (
+    <>
+      <div className="product__pack-picker" role="group" aria-labelledby={labelId}>
+        <p className="product__pack-label" id={labelId}>Choose your pack</p>
+        <div className="product__pack-options">
+          {product.packs.map(pack => (
+            <button
+              type="button"
+              key={pack.id}
+              className={`pack-option ${selectedPack === pack.id ? 'selected' : ''}`}
+              aria-pressed={selectedPack === pack.id}
+              tabIndex={active ? undefined : -1}
+              onClick={() => setSelectedPack(pack.id)}
+            >
+              {compactPacks ? `Box of ${pack.size}` : `Box of ${pack.size}: Rs. ${pack.price}/- (incl GST)`}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="product__purchase-actions">
+        <button className="btn btn--primary btn--lg product__cart" tabIndex={active ? undefined : -1} onClick={() => addItem(product.id, selectedPack)}>
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            aria-hidden="true"
+            className="icon"
+          >
+            <path d="M6 6h15l-1.5 9h-12L6 6z" />
+            <circle cx="9" cy="21" r="1" />
+            <circle cx="20" cy="21" r="1" />
+          </svg>
+          Add to Cart
+        </button>
+        <button className="btn btn--secondary btn--lg product__buy" tabIndex={active ? undefined : -1} onClick={() => buyNow(product.id, selectedPack)}>
+          Buy Now
+        </button>
+      </div>
+    </>
+  )
+}
+
 function GingerAleSection() {
   const product = CONFIG.products.gingerAle
-  const { addItem } = useCart()
-  const [selectedPack, setSelectedPack] = useState(
-    product.defaultPack || (product.packs && product.packs[0] && product.packs[0].id) || ''
-  )
 
   return (
     <section
@@ -254,77 +478,31 @@ function GingerAleSection() {
       className="product product--ginger-ale"
       aria-label="Ginger Ale"
     >
-      <img
-        src="/section-leaves-right.png"
-        alt=""
-        className="product__leaves-bg"
-        aria-hidden="true"
-      />
       <div className="product__layout">
+        <ProductTitle name={product.name} className="product__mobile-intro" />
         <div className="product__media product__media--bottle">
-          <img
-            src="/ginger-ale-bottle.png"
-            alt="Eldersons Ginger Ale 200ml Glass Bottle"
-            className="product__bottle-img"
-          />
+          <ProductGallery product={product} images={productPhotos[product.id]} />
         </div>
 
         <div className="product__content-wrapper">
-          <p className="ginger-ale__label">200 ML GLASS BOTTLE</p>
-          <p className="ginger-ale__description">
+          <ProductTitle name={product.name} className="product__desktop-intro" />
+          <p className="product__label">200 ML GLASS BOTTLE</p>
+          <p className="product__copy">
             Tastes light, refreshing and properly gingery with just the right amount of sweetness and saltiness to balance this into the tastiest Ginger Ale you have ever had. Brewed with real ginger from Karnataka.
           </p>
-          <ul className="ginger-ale__bullets">
+          <ul className="product__bullets">
             <li>NO synthetic flavours or colours.</li>
             <li>Only 57 calories.</li>
           </ul>
-          <img
-            src="/ginger-ingredients.png"
-            alt="Ingredients: Carbonated Water, Raw Ginger, Organic Cane Sugar, Salt, Acids and Preservatives, Dried Ginger Extract"
-            className="product__ingredients-img"
-          />
-          <div className="ginger-ale__pack-options">
-            {product.packs.map(pack => (
-              <button
-                key={pack.id}
-                className={`pack-option ${selectedPack === pack.id ? 'selected' : ''}`}
-                onClick={() => setSelectedPack(pack.id)}
-              >
-                Box of {pack.size}: Rs. {pack.price}/- (incl GST)
-              </button>
-            ))}
-          </div>
-          <div className="ginger-ale__actions">
-            <button className="btn btn--primary btn--lg ginger-ale__cart" onClick={() => addItem(product.id, selectedPack)}>
-              <svg
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                aria-hidden="true"
-                className="icon"
-              >
-                <path d="M6 6h15l-1.5 9h-12L6 6z" />
-                <circle cx="9" cy="21" r="1" />
-                <circle cx="20" cy="21" r="1" />
-              </svg>
-              Add to Cart
-            </button>
-            <button className="btn btn--secondary btn--lg ginger-ale__buy" onClick={() => addItem(product.id, selectedPack)}>
-              Buy Now
-            </button>
-          </div>
-        </div>
-
-        <div className="product__media product__media--character">
-          <img
-            src="/right-character.png"
-            alt=""
-            className="product__character-img"
-            aria-hidden="true"
-          />
+          <ProductIngredients items={[
+            ['water', 'Carbonated water'],
+            ['ginger', 'Raw ginger'],
+            ['sugar', 'Organic cane sugar'],
+            ['salt', 'Salt'],
+            ['acid', 'Acids and preservatives'],
+            ['extract', 'Dried ginger extract'],
+          ]} />
+          <ProductPurchaseControls product={product} />
         </div>
       </div>
     </section>
@@ -336,10 +514,6 @@ function GingerAleSection() {
 // ============================================================================
 function OrangeBoySection() {
   const product = CONFIG.products.orangeBoy
-  const { addItem } = useCart()
-  const [selectedPack, setSelectedPack] = useState(
-    product.defaultPack || (product.packs && product.packs[0] && product.packs[0].id) || ''
-  )
 
   return (
     <section
@@ -347,77 +521,31 @@ function OrangeBoySection() {
       className="product product--orange-boy"
       aria-label="Orange Boy"
     >
-      <img
-        src="/section-leaves-left.png"
-        alt=""
-        className="product__leaves-bg"
-        aria-hidden="true"
-      />
       <div className="product__layout">
-        <div className="product__media product__media--character">
-          <img
-            src="/left-character.png"
-            alt=""
-            className="product__character-img"
-            aria-hidden="true"
-          />
-        </div>
-
+        <ProductTitle name={product.name} className="product__mobile-intro" />
         <div className="product__content-wrapper">
-          <p className="ginger-ale__label">200 ML GLASS BOTTLE</p>
-          <p className="ginger-ale__description">
+          <ProductTitle name={product.name} className="product__desktop-intro" />
+          <p className="product__label">200 ML GLASS BOTTLE</p>
+          <p className="product__copy">
             Tastes light, crisp and has a gentle citrus punch which reminds you of Orange, the fruit and not the colour. Made with imported Valencia Oranges from Africa for the most intense orange flavor. Tastes exactly how an orange soft drink should, on a hot sunny day.
           </p>
-          <ul className="ginger-ale__bullets">
+          <ul className="product__bullets">
             <li>NO synthetic flavours or colours.</li>
             <li>Only 69 calories.</li>
           </ul>
-          <img
-            src="/orange-ingredients.png"
-            alt="Ingredients: Carbonated Water, Cold Pressed Orange Juice, Organic Cane Sugar, Acids and Preservatives, Orange Zest, Orange Zest Extract"
-            className="product__ingredients-img"
-          />
-          <div className="ginger-ale__pack-options">
-            {product.packs.map(pack => (
-              <button
-                key={pack.id}
-                className={`pack-option ${selectedPack === pack.id ? 'selected' : ''}`}
-                onClick={() => setSelectedPack(pack.id)}
-              >
-                Box of {pack.size}: Rs. {pack.price}/- (incl GST)
-              </button>
-            ))}
-          </div>
-          <div className="ginger-ale__actions">
-            <button className="btn btn--primary btn--lg ginger-ale__cart" onClick={() => addItem(product.id, selectedPack)}>
-              <svg
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                aria-hidden="true"
-                className="icon"
-              >
-                <path d="M6 6h15l-1.5 9h-12L6 6z" />
-                <circle cx="9" cy="21" r="1" />
-                <circle cx="20" cy="21" r="1" />
-              </svg>
-              Add to Cart
-            </button>
-            <button className="btn btn--secondary btn--lg ginger-ale__buy" onClick={() => addItem(product.id, selectedPack)}>
-              Buy Now
-            </button>
-          </div>
+          <ProductIngredients items={[
+            ['water', 'Carbonated water'],
+            ['orange', 'Cold-pressed orange juice'],
+            ['sugar', 'Organic cane sugar'],
+            ['acid', 'Acids and preservatives'],
+            ['zest', 'Orange zest'],
+            ['extract', 'Orange zest extract'],
+          ]} />
+          <ProductPurchaseControls product={product} />
         </div>
 
         <div className="product__media product__media--bottle">
-          <img
-            src="/orange-boy-bottle.png"
-            alt="Eldersons Orange Boy 200ml Glass Bottle"
-            className="product__bottle-img"
-          />
+          <ProductGallery product={product} images={productPhotos[product.id]} />
         </div>
       </div>
     </section>
@@ -425,7 +553,7 @@ function OrangeBoySection() {
 }
 
 // ============================================================================
-// LOCATE US SECTION (Dynamic Goa Map + Collapsible Details + Admin-Managed Store Lists)
+// LOCATE US SECTION
 // ============================================================================
 const STORES_STORAGE_KEY = 'eldersons_stores_v1'
 
@@ -433,12 +561,10 @@ const DEFAULT_STORES = {
   northGoa: [
     {
       id: 'ng-1',
-      name: 'Eldersons Flagship Pantry',
+      name: 'Eldersons™ Flagship Pantry',
       area: 'Panjim',
       address: '18th June Road, Near Municipal Garden, Panjim, North Goa 403001',
       timings: '10:00 AM – 9:30 PM',
-      x: 175,
-      y: 235,
     },
     {
       id: 'ng-2',
@@ -446,8 +572,6 @@ const DEFAULT_STORES = {
       area: 'Assagao',
       address: 'Bairo Alto, Mapusa–Anjuna Road, Assagao, North Goa 403507',
       timings: '9:30 AM – 10:00 PM',
-      x: 152,
-      y: 162,
     },
     {
       id: 'ng-3',
@@ -455,8 +579,6 @@ const DEFAULT_STORES = {
       area: 'Mapusa',
       address: 'Shop 4, Municipal Market Complex, Mapusa, North Goa 403507',
       timings: '9:00 AM – 9:00 PM',
-      x: 185,
-      y: 150,
     },
     {
       id: 'ng-4',
@@ -464,8 +586,6 @@ const DEFAULT_STORES = {
       area: 'Calangute',
       address: 'Holiday Street, Gauravaddo, Calangute, North Goa 403516',
       timings: '10:00 AM – 11:00 PM',
-      x: 146,
-      y: 196,
     },
   ],
   southGoa: [
@@ -475,8 +595,6 @@ const DEFAULT_STORES = {
       area: 'Margao',
       address: 'Abade Faria Road, Comba, Margao, South Goa 403601',
       timings: '9:00 AM – 9:00 PM',
-      x: 245,
-      y: 365,
     },
     {
       id: 'sg-2',
@@ -484,8 +602,6 @@ const DEFAULT_STORES = {
       area: 'Vasco da Gama',
       address: 'Swatantra Path, Near Pilot Point, Vasco, South Goa 403802',
       timings: '10:00 AM – 9:30 PM',
-      x: 175,
-      y: 300,
     },
     {
       id: 'sg-3',
@@ -493,8 +609,6 @@ const DEFAULT_STORES = {
       area: 'Colva',
       address: 'Colva Beach Road, 4th Ward, Colva, South Goa 403708',
       timings: '9:30 AM – 10:30 PM',
-      x: 215,
-      y: 375,
     },
     {
       id: 'sg-4',
@@ -502,8 +616,6 @@ const DEFAULT_STORES = {
       area: 'Canacona',
       address: 'Palolem Beach Road, Canacona, South Goa 403702',
       timings: '10:00 AM – 10:30 PM',
-      x: 270,
-      y: 475,
     },
   ],
 }
@@ -523,493 +635,251 @@ function loadStores() {
   return DEFAULT_STORES
 }
 
-function LocateUsSection() {
-  const [stores, setStores] = useState(loadStores)
-  const [activeRegion, setActiveRegion] = useState(null) // null | 'southGoa' | 'northGoa'
-  const [detailsCollapsed, setDetailsCollapsed] = useState(false)
-  const [hoveredStore, setHoveredStore] = useState(null)
-  const [mapFocus, setMapFocus] = useState('all') // 'all' | 'north' | 'south'
-  const [adminOpen, setAdminOpen] = useState(false)
-  const [adminTab, setAdminTab] = useState('northGoa')
-  const [newStore, setNewStore] = useState({ name: '', area: '', address: '', timings: '10:00 AM – 9:30 PM' })
-  const [editingId, setEditingId] = useState(null)
-  const [editDraft, setEditDraft] = useState({ name: '', area: '', address: '', timings: '' })
+const goaRegions = {
+  all: { label: 'All Goa', query: 'Goa, India' },
+  northGoa: { label: 'North Goa', query: 'North Goa District, Goa, India' },
+  southGoa: { label: 'South Goa', query: 'South Goa District, Goa, India' },
+}
+const mapsKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY
+let mapsReady
+
+function loadGoogleMaps() {
+  mapsReady ??= new Promise((resolve, reject) => {
+    window.eldersonsMapsReady = () => resolve(window.google.maps)
+    window.gm_authFailure = reject
+    const script = document.createElement('script')
+    script.async = true
+    script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(mapsKey)}&loading=async&callback=eldersonsMapsReady`
+    script.onerror = reject
+    document.head.append(script)
+  })
+  return mapsReady
+}
+
+function GoogleStoreMap({ pins, query }) {
+  const element = useRef(null)
+  const [failed, setFailed] = useState(false)
+  const showPins = Boolean(mapsKey && pins.length && !failed)
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORES_STORAGE_KEY, JSON.stringify(stores))
-    } catch {
-      // ignore storage errors
+    if (!showPins) return
+
+    let cancelled = false
+    const markers = []
+    const mapElement = element.current
+    loadGoogleMaps().then(async maps => {
+      const [{ Map }, { AdvancedMarkerElement }] = await Promise.all([
+        maps.importLibrary('maps'),
+        maps.importLibrary('marker'),
+      ])
+      if (cancelled) return
+
+      const map = new Map(mapElement, {
+        mapId: import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || 'DEMO_MAP_ID',
+        gestureHandling: 'cooperative',
+      })
+      const bounds = new maps.LatLngBounds()
+      const info = new maps.InfoWindow()
+      for (const store of pins) {
+        const position = { lat: store.lat, lng: store.lng }
+        const marker = new AdvancedMarkerElement({ map, position, title: store.name, gmpClickable: true })
+        marker.addEventListener('gmp-click', () => {
+          const label = document.createElement('div')
+          label.textContent = store.name
+          info.setContent(label)
+          info.open({ map, anchor: marker })
+        })
+        markers.push(marker)
+        bounds.extend(position)
+      }
+      if (pins.length === 1) {
+        map.setCenter(bounds.getCenter())
+        map.setZoom(15)
+      } else {
+        map.fitBounds(bounds, 48)
+      }
+    }).catch(() => {
+      if (!cancelled) setFailed(true)
+    })
+
+    return () => {
+      cancelled = true
+      for (const marker of markers) marker.map = null
+      mapElement.replaceChildren()
     }
-  }, [stores])
+  }, [pins, showPins])
 
-  const handleOpenRegion = (region) => {
-    if (activeRegion === region) {
-      setActiveRegion(null)
-      setDetailsCollapsed(false)
-    } else {
-      setActiveRegion(region)
-      setDetailsCollapsed(true)
-    }
+  if (showPins) {
+    return <div className="locate-us__map" ref={element} aria-label="Google Maps store locations" />
   }
 
-  const handleBackToMap = () => {
-    setActiveRegion(null)
-    setDetailsCollapsed(false)
-  }
+  return (
+    <iframe
+      className="locate-us__map"
+      title={`Google Maps: ${query}`}
+      src={`https://maps.google.com/maps?q=${encodeURIComponent(query)}&output=embed`}
+      loading="lazy"
+      allowFullScreen
+      referrerPolicy="strict-origin-when-cross-origin"
+    />
+  )
+}
 
-  const handleAddStore = (e) => {
-    e.preventDefault()
-    if (!newStore.name.trim() || !newStore.area.trim()) return
-    const isNorth = adminTab === 'northGoa'
-    const entry = {
-      id: `${adminTab}-${Date.now()}`,
-      name: newStore.name.trim(),
-      area: newStore.area.trim(),
-      address: newStore.address.trim() || `${newStore.area.trim()}, ${isNorth ? 'North Goa' : 'South Goa'}`,
-      timings: newStore.timings.trim() || '10:00 AM – 9:30 PM',
-      x: isNorth ? 165 + Math.floor(Math.random() * 40 - 20) : 230 + Math.floor(Math.random() * 45 - 20),
-      y: isNorth ? 190 + Math.floor(Math.random() * 55 - 25) : 370 + Math.floor(Math.random() * 85 - 40),
-    }
-    setStores(prev => ({
-      ...prev,
-      [adminTab]: [...prev[adminTab], entry],
-    }))
-    setNewStore({ name: '', area: '', address: '', timings: '10:00 AM – 9:30 PM' })
-  }
-
-  const handleDeleteStore = (region, id) => {
-    setStores(prev => ({
-      ...prev,
-      [region]: prev[region].filter(s => s.id !== id),
-    }))
-  }
-
-  const handleStartEdit = (store) => {
-    setEditingId(store.id)
-    setEditDraft({ name: store.name, area: store.area, address: store.address, timings: store.timings })
-  }
-
-  const handleSaveEdit = (region, id) => {
-    setStores(prev => ({
-      ...prev,
-      [region]: prev[region].map(s => (s.id === id ? { ...s, ...editDraft } : s)),
-    }))
-    setEditingId(null)
-  }
-
-  const handleResetStores = () => {
-    setStores(DEFAULT_STORES)
-  }
-
-  const viewBoxByFocus = {
-    all: '60 60 320 480',
-    north: '80 75 230 230',
-    south: '110 250 260 280',
-  }
-
-  const allPins = [
-    ...stores.northGoa.map(s => ({ ...s, region: 'northGoa' })),
-    ...stores.southGoa.map(s => ({ ...s, region: 'southGoa' })),
-  ]
-
-  const activeList = activeRegion ? stores[activeRegion] : []
-  const isListOpen = activeRegion !== null
+function LocateUsSection() {
+  const [stores] = useState(loadStores)
+  const [region, setRegion] = useState('all')
+  const mapRegion = goaRegions[region]
+  const visibleStores = React.useMemo(
+    () => region === 'all' ? [...stores.northGoa, ...stores.southGoa] : stores[region],
+    [region, stores]
+  )
+  const pins = React.useMemo(
+    () => visibleStores.filter(store => (
+      Number.isFinite(store.lat) && store.lat >= -90 && store.lat <= 90 &&
+      Number.isFinite(store.lng) && store.lng >= -180 && store.lng <= 180
+    )).slice(0, 10),
+    [visibleStores]
+  )
 
   return (
     <section id="locate-us" className="locate-us" aria-labelledby="locate-us-heading">
       <div className="locate-us__inner container">
-        <div className="locate-us__header">
+        <p className="locate-us__announcement">Coming soon to Bangalore and Mumbai</p>
+        <header className="locate-us__header">
           <h2 id="locate-us-heading" className="locate-us__headline">LOCATE US</h2>
-          <p className="locate-us__subheadline">Goa State Store Locator &amp; Pan-India Delivery</p>
-        </div>
+          <p>Find Eldersons™ in Goa.</p>
+        </header>
 
-        {/* Collapsible Map + Right Details Stage */}
-        <div className={`locate-us__stage ${isListOpen ? 'locate-us__stage--collapsed' : ''}`}>
-          {/* Centre: Dynamic Goa-Only Map */}
+        <div className="locate-us__stage">
           <div className="locate-us__map-card">
-            <div className="locate-us__map-toolbar">
-              <span className="locate-us__map-badge">GOA STATE ONLY</span>
-              <div className="locate-us__zoom-controls" role="group" aria-label="Map region focus">
-                <button
-                  type="button"
-                  className={`locate-us__zoom-btn ${mapFocus === 'all' ? 'active' : ''}`}
-                  onClick={() => setMapFocus('all')}
-                >
-                  All Goa
+            <div className="locate-us__filters" role="group" aria-label="Filter by Goa region">
+              {Object.entries(goaRegions).map(([id, item]) => (
+                <button key={id} type="button" aria-pressed={region === id} onClick={() => setRegion(id)}>
+                  {item.label}
                 </button>
-                <button
-                  type="button"
-                  className={`locate-us__zoom-btn ${mapFocus === 'north' ? 'active' : ''}`}
-                  onClick={() => setMapFocus('north')}
-                >
-                  North
-                </button>
-                <button
-                  type="button"
-                  className={`locate-us__zoom-btn ${mapFocus === 'south' ? 'active' : ''}`}
-                  onClick={() => setMapFocus('south')}
-                >
-                  South
-                </button>
-              </div>
+              ))}
             </div>
-
-            <div className="locate-us__map-canvas">
-              <svg
-                viewBox={viewBoxByFocus[mapFocus]}
-                className="locate-us__svg"
-                role="img"
-                aria-label="Interactive map of Goa showing North Goa and South Goa store locations"
-              >
-                <defs>
-                  <linearGradient id="goaSeaGrad" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0%" stopColor="#e8f4fc" />
-                    <stop offset="100%" stopColor="#d4ebfb" />
-                  </linearGradient>
-                </defs>
-                <rect x="0" y="0" width="500" height="620" fill="url(#goaSeaGrad)" />
-
-                {/* North Goa silhouette */}
-                <path
-                  d="M148,92 L188,88 L225,112 L254,142 L265,182 L248,225 L220,250 L180,258 L148,248 L134,210 L138,162 L134,124 Z"
-                  className={`goa-region ${mapFocus === 'north' ? 'goa-region--active' : ''}`}
-                  onClick={() => setMapFocus(mapFocus === 'north' ? 'all' : 'north')}
-                />
-
-                {/* South Goa silhouette */}
-                <path
-                  d="M148,248 L180,258 L220,250 L248,225 L278,255 L298,312 L308,376 L296,435 L295,495 L268,512 L245,480 L225,430 L198,382 L175,342 L152,302 L154,274 Z"
-                  className={`goa-region goa-region--south ${mapFocus === 'south' ? 'goa-region--active' : ''}`}
-                  onClick={() => setMapFocus(mapFocus === 'south' ? 'all' : 'south')}
-                />
-
-                {/* Region labels */}
-                <text x="195" y="130" className="goa-label">NORTH GOA</text>
-                <text x="235" y="335" className="goa-label">SOUTH GOA</text>
-                <text x="95" y="380" className="goa-sea-label" transform="rotate(-75 95 380)">ARABIAN SEA</text>
-
-                {/* Dynamic Store Pins */}
-                {allPins.map(pin => {
-                  const isActive = hoveredStore && hoveredStore.id === pin.id
-                  return (
-                    <g
-                      key={pin.id}
-                      transform={`translate(${pin.x}, ${pin.y})`}
-                      className={`goa-pin ${isActive ? 'goa-pin--active' : ''}`}
-                      onMouseEnter={() => setHoveredStore(pin)}
-                      onClick={() => setHoveredStore(pin)}
-                    >
-                      <circle r="12" className="goa-pin__pulse" />
-                      <circle r="6" className="goa-pin__dot" />
-                    </g>
-                  )
-                })}
-              </svg>
-
-              {hoveredStore && (
-                <div className="locate-us__tooltip" role="status">
-                  <strong>{hoveredStore.name}</strong>
-                  <span>{hoveredStore.area} • {hoveredStore.timings}</span>
-                  <small>{hoveredStore.address}</small>
-                </div>
-              )}
-            </div>
+            <GoogleStoreMap pins={pins} query={mapRegion.query} />
           </div>
 
-          {/* Right: Collapsible Shipping & Store Details */}
-          <aside className={`locate-us__details ${detailsCollapsed || isListOpen ? 'locate-us__details--collapsed' : ''}`}>
-            <button
-              type="button"
-              className="locate-us__collapse-toggle"
-              onClick={() => setDetailsCollapsed(prev => !prev)}
-              aria-expanded={!detailsCollapsed}
-            >
-              <span>SHIPPING &amp; AVAILABILITY</span>
-              <span>{detailsCollapsed ? '+' : '−'}</span>
-            </button>
-
-            {!detailsCollapsed && !isListOpen && (
-              <div className="locate-us__details-body">
-                <div className="locate-us__info-block">
-                  <h3>We Ship Across India</h3>
-                  <p>
-                    Craving Eldersons outside Goa? Order online anytime — we deliver across India straight from our coastal brewery to your doorstep.
-                  </p>
-                </div>
-                <div className="locate-us__info-block">
-                  <h3>Find Us in Stores Across Goa</h3>
-                  <p>
-                    Prefer picking up chilled bottles locally? Eldersons is stocked at partner stores, bottle shops, and cafes across North &amp; South Goa.
-                  </p>
-                </div>
-                <div className="locate-us__stats">
-                  <div className="locate-us__stat">
-                    <strong>{stores.northGoa.length}</strong>
-                    <span>North Goa Stores</span>
-                  </div>
-                  <div className="locate-us__stat">
-                    <strong>{stores.southGoa.length}</strong>
-                    <span>South Goa Stores</span>
-                  </div>
-                </div>
-              </div>
-            )}
-          </aside>
-        </div>
-
-        {/* Two Store List Trigger Buttons Below Map */}
-        <div className="locate-us__tabs">
-          <button
-            type="button"
-            className={`btn btn--lg ${activeRegion === 'southGoa' ? 'btn--primary' : 'btn--secondary'} locate-us__tab-btn`}
-            onClick={() => handleOpenRegion('southGoa')}
-            aria-expanded={activeRegion === 'southGoa'}
-          >
-            South Goa Stores ({stores.southGoa.length})
-          </button>
-          <button
-            type="button"
-            className={`btn btn--lg ${activeRegion === 'northGoa' ? 'btn--primary' : 'btn--secondary'} locate-us__tab-btn`}
-            onClick={() => handleOpenRegion('northGoa')}
-            aria-expanded={activeRegion === 'northGoa'}
-          >
-            North Goa Stores ({stores.northGoa.length})
-          </button>
-        </div>
-
-        {/* Expanded Store List Panel (opens when either button is tapped) */}
-        {isListOpen && (
-          <div className="locate-us__store-panel" role="region" aria-label={activeRegion === 'southGoa' ? 'South Goa Stores' : 'North Goa Stores'}>
-            <div className="locate-us__store-panel-header">
-              <div>
-                <h3>{activeRegion === 'southGoa' ? 'SOUTH GOA STORES' : 'NORTH GOA STORES'}</h3>
-                <p>Chilled bottles available in-store</p>
-              </div>
-              <div className="locate-us__store-panel-actions">
-                <button type="button" className="btn btn--outline" onClick={handleBackToMap}>
-                  ← Back to Goa Map
-                </button>
-                <button type="button" className="btn btn--secondary" onClick={() => { setAdminTab(activeRegion); setAdminOpen(true) }}>
-                  Admin Portal
-                </button>
-              </div>
+          <aside className="locate-us__details">
+            <div>
+              <h3>{region === 'all' ? 'Stores across Goa' : `Stores in ${mapRegion.label}`}</h3>
+              {visibleStores.length === 0 && <p>No stores listed in this region yet.</p>}
             </div>
-
-            {activeList.length === 0 ? (
-              <p className="locate-us__empty">No stores listed in this region yet. Add stores via the Admin Portal.</p>
-            ) : (
-              <ul className="locate-us__store-grid">
-                {activeList.map(store => (
-                  <li key={store.id} className="locate-us__store-card">
-                    <span className="locate-us__store-area">{store.area}</span>
-                    <h4>{store.name}</h4>
-                    <p>{store.address}</p>
-                    <span className="locate-us__store-timings">{store.timings}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        )}
-
-        <div className="locate-us__admin-bar">
-          <button type="button" className="locate-us__admin-trigger" onClick={() => setAdminOpen(true)}>
-            Manage Stores (Admin Portal)
-          </button>
-        </div>
-      </div>
-
-      {/* Admin Portal Modal for updating North & South Goa store lists */}
-      {adminOpen && (
-        <div className="locate-admin__overlay" role="dialog" aria-modal="true" aria-label="Store Admin Portal">
-          <div className="locate-admin__modal">
-            <div className="locate-admin__header">
-              <h3>STORE ADMIN PORTAL</h3>
-              <button type="button" className="locate-admin__close" onClick={() => setAdminOpen(false)} aria-label="Close Admin Portal">×</button>
-            </div>
-
-            <div className="locate-admin__tabs">
-              <button
-                type="button"
-                className={`pack-option ${adminTab === 'northGoa' ? 'selected' : ''}`}
-                onClick={() => { setAdminTab('northGoa'); setEditingId(null) }}
-              >
-                North Goa Stores ({stores.northGoa.length})
-              </button>
-              <button
-                type="button"
-                className={`pack-option ${adminTab === 'southGoa' ? 'selected' : ''}`}
-                onClick={() => { setAdminTab('southGoa'); setEditingId(null) }}
-              >
-                South Goa Stores ({stores.southGoa.length})
-              </button>
-            </div>
-
-            <form className="locate-admin__form" onSubmit={handleAddStore}>
-              <input
-                type="text"
-                placeholder="Store Name *"
-                value={newStore.name}
-                onChange={e => setNewStore(prev => ({ ...prev, name: e.target.value }))}
-                required
-              />
-              <input
-                type="text"
-                placeholder="Area (e.g. Panjim, Margao) *"
-                value={newStore.area}
-                onChange={e => setNewStore(prev => ({ ...prev, area: e.target.value }))}
-                required
-              />
-              <input
-                type="text"
-                placeholder="Full Address"
-                value={newStore.address}
-                onChange={e => setNewStore(prev => ({ ...prev, address: e.target.value }))}
-              />
-              <input
-                type="text"
-                placeholder="Timings"
-                value={newStore.timings}
-                onChange={e => setNewStore(prev => ({ ...prev, timings: e.target.value }))}
-              />
-              <button type="submit" className="btn btn--primary">Add Store</button>
-            </form>
-
-            <ul className="locate-admin__list">
-              {stores[adminTab].map(store => (
-                <li key={store.id} className="locate-admin__item">
-                  {editingId === store.id ? (
-                    <div className="locate-admin__edit-row">
-                      <input value={editDraft.name} onChange={e => setEditDraft(p => ({ ...p, name: e.target.value }))} placeholder="Name" />
-                      <input value={editDraft.area} onChange={e => setEditDraft(p => ({ ...p, area: e.target.value }))} placeholder="Area" />
-                      <input value={editDraft.address} onChange={e => setEditDraft(p => ({ ...p, address: e.target.value }))} placeholder="Address" />
-                      <input value={editDraft.timings} onChange={e => setEditDraft(p => ({ ...p, timings: e.target.value }))} placeholder="Timings" />
-                      <div className="locate-admin__item-btns">
-                        <button type="button" className="pack-option selected" onClick={() => handleSaveEdit(adminTab, store.id)}>Save</button>
-                        <button type="button" className="pack-option" onClick={() => setEditingId(null)}>Cancel</button>
-                      </div>
-                    </div>
-                  ) : (
-                    <>
-                      <div>
-                        <strong>{store.name}</strong> <span>({store.area})</span>
-                        <div className="locate-admin__addr">{store.address} • {store.timings}</div>
-                      </div>
-                      <div className="locate-admin__item-btns">
-                        <button type="button" className="pack-option" onClick={() => handleStartEdit(store)}>Edit</button>
-                        <button type="button" className="pack-option" onClick={() => handleDeleteStore(adminTab, store.id)}>Delete</button>
-                      </div>
-                    </>
-                  )}
+            <ul className="locate-us__store-list" aria-label="Store directions">
+              {visibleStores.map(store => (
+                <li key={store.id}>
+                  <a
+                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(store.address || `${store.area}, Goa`)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Find ${store.name} on Google Maps`}
+                  >
+                    <span><strong>{store.name}</strong><small>{store.area}</small></span>
+                    <span aria-hidden="true">↗</span>
+                  </a>
                 </li>
               ))}
             </ul>
-
-            <div className="locate-admin__footer">
-              <button type="button" className="locate-us__admin-trigger" onClick={handleResetStores}>
-                Reset to Default Goa Stores
-              </button>
-              <button type="button" className="btn btn--secondary" onClick={() => setAdminOpen(false)}>
-                Done
-              </button>
+            <div className="locate-us__delivery">
+              <h3>Delivery by PIN code</h3>
+              <p>Enter your delivery PIN code at checkout to see availability and shipping.</p>
             </div>
-          </div>
+          </aside>
         </div>
-      )}
+      </div>
     </section>
   )
 }
 
 // B2B Section
 function BusinessSection() {
-  const [enquiry, setEnquiry] = useState({
-    name: '', business: '', phone: '', email: '', type: '', message: ''
-  })
-  const [submitted, setSubmitted] = useState(false)
+  const [draftOpened, setDraftOpened] = useState(false)
 
-  const handleChange = (field) => (e) => setEnquiry(prev => ({ ...prev, [field]: e.target.value }))
+  function handleSubmit(event) {
+    event.preventDefault()
+    const fields = new FormData(event.currentTarget)
+    const subject = `B2B enquiry: ${fields.get('type')}`
+    const body = [
+      `Name: ${fields.get('name')}`,
+      `Business: ${fields.get('business')}`,
+      `Email: ${fields.get('email')}`,
+      `Phone: ${fields.get('phone') || 'Not provided'}`,
+      '',
+      fields.get('message'),
+    ].join('\n')
 
-  const handleSubmit = () => {
-    setSubmitted(true)
-  }
-
-  const scrollToSupport = () => {
-    const el = document.getElementById('support')
-    if (el) {
-      const nav = document.querySelector('.nav')
-      const navHeight = nav?.classList.contains('nav--scrolled') ? 72 : 80
-      const top = el.getBoundingClientRect().top + window.scrollY - navHeight
-      window.scrollTo({ top, behavior: 'smooth' })
-    }
+    window.location.href = `mailto:${CONFIG.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+    setDraftOpened(true)
   }
 
   return (
-    <section id="business" className="b2b section--spacious" aria-labelledby="b2b-headline">
+    <section id="business" className="b2b" aria-labelledby="b2b-headline">
       <div className="b2b__inner container">
-        <h2 id="b2b-headline" className="b2b__headline">B2B</h2>
-        <p className="b2b__copy">
-          We're looking for retailers, restaurants, distributors, and partners who share our passion for exceptional beverages.
-          Let's build something great together.
-        </p>
-        <div className="b2b__actions btn-group">
-          <a
-            href={`tel:${CONFIG.phone}`}
-            className="btn btn--primary btn--lg"
-            aria-label={`Call us at ${CONFIG.phone}`}
-          >
-            CALL US
-          </a>
-          <a
-            href={`https://wa.me/${CONFIG.whatsapp}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="btn btn--secondary btn--lg"
-            aria-label="Chat with us on WhatsApp"
-          >
-            CHAT WITH US
-          </a>
+        <div className="b2b__poster">
+          <div className="b2b__intro">
+            <h2 id="b2b-headline"><span>B2B</span> Partner with us</h2>
+            <p>Bring Eldersons™ Ginger Ale and Orange Boy to your shelves, restaurant, or distribution network.</p>
+          </div>
+          <svg className="b2b__handshake" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="m11 17 2 2a1 1 0 1 0 3-3" />
+            <path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.24L21 4" />
+            <path d="m21 3 1 11h-2M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3M3 4h8" />
+          </svg>
         </div>
 
-        {submitted ? (
-          <p className="b2b-form__thanks">Thanks, we'll get back to you.</p>
-        ) : (
-          <div className="b2b-form">
+        <a className="b2b__whatsapp" href={whatsappUrl(businessMessage)} target="_blank" rel="noopener noreferrer">
+          Chat on WhatsApp
+        </a>
+
+        <div className="b2b__form-card">
+          <header>
+            <h3>Let’s talk business</h3>
+            <p>Tell us about your business and what you’re looking for.</p>
+          </header>
+
+          <form className="b2b-form" onSubmit={handleSubmit}>
             <div className="b2b-form__row">
-              <label className="b2b-form__label">
-                Name
-                <input className="b2b-form__input" type="text" value={enquiry.name} onChange={handleChange('name')} />
+              <label>
+                Your name
+                <input name="name" autoComplete="name" required />
               </label>
-              <label className="b2b-form__label">
+              <label>
                 Business name
-                <input className="b2b-form__input" type="text" value={enquiry.business} onChange={handleChange('business')} />
+                <input name="business" autoComplete="organization" required />
               </label>
             </div>
             <div className="b2b-form__row">
-              <label className="b2b-form__label">
-                Phone
-                <input className="b2b-form__input" type="tel" value={enquiry.phone} onChange={handleChange('phone')} />
+              <label>
+                Work email
+                <input name="email" type="email" autoComplete="email" required />
               </label>
-              <label className="b2b-form__label">
-                Email
-                <input className="b2b-form__input" type="email" value={enquiry.email} onChange={handleChange('email')} />
+              <label>
+                Phone (optional)
+                <input name="phone" type="tel" autoComplete="tel" />
               </label>
             </div>
-            <label className="b2b-form__label">
+            <label>
               Enquiry type
-              <select className="b2b-form__input b2b-form__select" value={enquiry.type} onChange={handleChange('type')}>
-                <option value="">Select…</option>
-                <option value="custom-order">Custom order</option>
-                <option value="store-partnership">Store partnership</option>
+              <select name="type" defaultValue="" required>
+                <option value="" disabled>Choose an enquiry type</option>
+                <option>Custom order</option>
+                <option>Store partnership</option>
+                <option>Restaurant or café partnership</option>
+                <option>Distribution</option>
               </select>
             </label>
-            <label className="b2b-form__label">
+            <label>
               Message
-              <textarea className="b2b-form__input b2b-form__textarea" rows="4" value={enquiry.message} onChange={handleChange('message')} />
+              <textarea name="message" rows="3" placeholder="Tell us where you’re based and how you’d like to work together." required />
             </label>
-            <button className="btn btn--primary btn--lg b2b-form__submit" onClick={handleSubmit}>SEND ENQUIRY</button>
-          </div>
-        )}
+            <button className="b2b-form__submit" type="submit">
+              Draft enquiry email <span aria-hidden="true">↗</span>
+            </button>
+            {draftOpened && <p className="b2b-form__status" role="status">Send the draft from your email app. You can also email us at {CONFIG.email}.</p>}
+          </form>
+        </div>
       </div>
     </section>
   )
@@ -1028,7 +898,7 @@ function SupportSection() {
         <div className="support__options">
           <div className="support__option-group">
             <a
-              href={`tel:${CONFIG.phone}`}
+              href={CONFIG.phone ? `tel:${CONFIG.phone}` : undefined} aria-disabled={!CONFIG.phone}
               className="support__option support__option--image"
               aria-label="Call us"
             >
@@ -1038,15 +908,15 @@ function SupportSection() {
                 className="support__option-img"
                 loading="lazy"
               />
+              <svg className="support__option-icon-outside" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+              </svg>
             </a>
-            <svg className="support__option-icon-outside" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
-            </svg>
           </div>
 
           <div className="support__option-group">
             <a
-              href={`https://wa.me/${CONFIG.whatsapp}`}
+              href={whatsappUrl('Hi Eldersons™, I would like some help.')}
               target="_blank"
               rel="noopener noreferrer"
               className="support__option support__option--image"
@@ -1058,15 +928,15 @@ function SupportSection() {
                 className="support__option-img"
                 loading="lazy"
               />
+              <svg className="support__option-icon-outside" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+              </svg>
             </a>
-            <svg className="support__option-icon-outside" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
-            </svg>
           </div>
 
           <div className="support__option-group">
             <a
-              href="#"
+              href={`mailto:${CONFIG.email}?subject=Order%20enquiry`}
               className="support__option support__option--image"
               aria-label="Order Enquiries"
             >
@@ -1076,14 +946,15 @@ function SupportSection() {
                 className="support__option-img"
                 loading="lazy"
               />
+              <svg className="support__option-icon-outside" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M21 12V7H5a2 2 0 0 1 0-4h14v4" />
+                <path d="M3 5v14a2 2 0 0 0 2 2h16v-5" />
+                <path d="M18 12a2 2 0 0 0 0 4 2 2 0 0 0 4-4v-4a2 2 0 0 0-4 4z" />
+              </svg>
             </a>
-            <svg className="support__option-icon-outside" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M21 12V7H5a2 2 0 0 1 0-4h14v4" />
-              <path d="M3 5v14a2 2 0 0 0 2 2h16v-5" />
-              <path d="M18 12a2 2 0 0 0 0 4 2 2 0 0 0 4-4v-4a2 2 0 0 0-4 4z" />
-            </svg>
           </div>
         </div>
+
 
         <hr className="support__divider" aria-hidden="true" />
 
@@ -1103,50 +974,30 @@ function FooterSection() {
   return (
     <footer id="contact" className="footer-section" aria-labelledby="contact-heading">
       <div className="footer-section__inner container">
-        <h2 id="contact-heading" className="visually-hidden">Contact & Location</h2>
+        <h2 id="contact-heading" className="visually-hidden">Contact</h2>
 
-        <div className="location">
-          <div className="location__info">
-            <h3 className="location__title">FIND US</h3>
-            <address className="location__address">
-              <div>{CONFIG.address.line1}</div>
-              <div>{CONFIG.address.line2}</div>
-            </address>
+        <div className="location__contact">
+          <a href={CONFIG.phone ? `tel:${CONFIG.phone}` : undefined} aria-disabled={!CONFIG.phone} className="location__contact-item">
+            <svg className="location__contact-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+            </svg>
+            <span>Call us</span>
+          </a>
 
-            <div className="location__contact">
-              <a href={`tel:${CONFIG.phone}`} className="location__contact-item">
-                <svg className="location__contact-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                  <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
-                </svg>
-                <span>{CONFIG.phone}</span>
-              </a>
+          <a href={whatsappUrl('Hi Eldersons™, I would like some help.')} target="_blank" rel="noopener noreferrer" className="location__contact-item">
+            <svg className="location__contact-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+              <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+            </svg>
+            <span>WhatsApp</span>
+          </a>
 
-              <a href={`https://wa.me/${CONFIG.whatsapp}`} target="_blank" rel="noopener noreferrer" className="location__contact-item">
-                <svg className="location__contact-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                  <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
-                </svg>
-                <span>WhatsApp</span>
-              </a>
-
-              <a href={`mailto:${CONFIG.email}`} className="location__contact-item">
-                <svg className="location__contact-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                  <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
-                  <polyline points="22,6 12,13 2,6" />
-                </svg>
-                <span>{CONFIG.email}</span>
-              </a>
-            </div>
-          </div>
-
-          <div className="location__map">
-            <iframe
-              title="Eldersons Brews Location"
-              src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3887.XXXXXXXX!2d73.XXXX!3d15.XXXX!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zMTXCsDMwJzAwLjAiTiA3M8KwMjQnMDAuMCJF!5e0!3m2!1sen!2sin!4vXXXXXXXX"
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-              aria-label="Map showing Eldersons Brews location"
-            ></iframe>
-          </div>
+          <a href={`mailto:${CONFIG.email}`} className="location__contact-item">
+            <svg className="location__contact-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+              <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+              <polyline points="22,6 12,13 2,6" />
+            </svg>
+            <span>Email us</span>
+          </a>
         </div>
 
         <div className="social" role="list" aria-label="Social media links">
@@ -1166,7 +1017,10 @@ function FooterSection() {
 
         <div className="footer" role="contentinfo">
           <div className="footer__inner">
-            <img src="/logo-bold.png" alt="Eldersons Brews" className="footer__logo" style={{ filter: 'brightness(0) invert(1)' }} />
+            <span className="footer__wordmark">
+              <img src="/logo-bold.png" alt="Eldersons™ Brews" className="footer__logo" />
+              <sup aria-hidden="true">™</sup>
+            </span>
 
             <nav className="footer__nav" aria-label="Footer navigation">
               <a href="#hero" className="footer__nav-link">Home</a>
@@ -1177,7 +1031,7 @@ function FooterSection() {
             </nav>
 
             <p className="footer__copyright">
-              © {new Date().getFullYear()} Eldersons Brews. All rights reserved.
+              © {new Date().getFullYear()} Eldersons™ Brews. All rights reserved.
             </p>
           </div>
         </div>
@@ -1188,17 +1042,12 @@ function FooterSection() {
 
 // Cart Drawer Component
 function CartDrawer() {
-  const { items, isOpen, setIsOpen, removeItem, updateQuantity } = useCart()
+  const { items, isOpen, setIsOpen, removeItem, updateQuantity, checkout } = useCart()
 
   if (!isOpen) return null
 
-  const findProduct = (id) => Object.values(CONFIG.products).find(p => p.id === id)
-
-  const subtotal = items.reduce((sum, item) => {
-    const product = findProduct(item.productId)
-    const pack = product?.packs.find(p => p.id === item.packId)
-    return sum + (pack?.price || 0) * item.quantity
-  }, 0)
+  const lines = getCartLines(items)
+  const subtotal = lines.reduce((sum, { pack, quantity }) => sum + pack.price * quantity, 0)
 
   return (
     <>
@@ -1214,11 +1063,10 @@ function CartDrawer() {
             <p style={{ textAlign: 'center', color: '#999', marginTop: 'var(--space-12)' }}>Your cart is empty</p>
           ) : (
             <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
-              {items.map((item, index) => {
-                const product = findProduct(item.productId)
-                const pack = product?.packs.find(p => p.id === item.packId)
+              {lines.map(item => {
+                const { product, pack } = item
                 return (
-                  <li key={`${item.productId}-${item.packId}-${index}`} style={{ display: 'flex', gap: 'var(--space-4)', alignItems: 'center' }}>
+                  <li key={`${item.productId}-${item.packId}`} style={{ display: 'flex', gap: 'var(--space-4)', alignItems: 'center' }}>
                     <img src={item.productId === 'ginger-ale' ? '/ginger-ale-bottle.png' : '/orange-boy-bottle.png'} alt="" style={{ width: 60, height: 'auto', borderRadius: 'var(--btn-radius)' }} />
                     <div style={{ flex: 1 }}>
                       <div style={{ fontWeight: 'var(--weight-bold)', fontSize: 'var(--fs-sm)' }}>{product?.name} — Box of {pack?.size}</div>
@@ -1243,11 +1091,11 @@ function CartDrawer() {
               <span>Subtotal</span>
               <span>₹{subtotal}</span>
             </div>
-            <button className="btn btn--primary btn--lg" style={{ width: '100%' }} onClick={() => { /* checkout logic */ }}>
-              PROCEED TO CHECKOUT
+            <button className="btn btn--primary btn--lg" style={{ width: '100%' }} onClick={checkout}>
+              {window.location.pathname === '/checkout' ? 'Return to checkout' : 'Proceed to checkout'}
             </button>
             <button className="btn btn--outline" style={{ width: '100%' }} onClick={() => setIsOpen(false)}>
-              CONTINUE SHOPPING
+              Close cart
             </button>
           </div>
         )}
@@ -1257,20 +1105,54 @@ function CartDrawer() {
 }
 
 // Main App Component
+function CheckoutPage() {
+  const { items, setIsOpen } = useCart()
+  return <Checkout lines={getCartLines(items)} editCart={() => setIsOpen(true)} />
+}
+
 function App() {
+  const [isCheckout, setIsCheckout] = useState(() => window.location.pathname === '/checkout')
+
+  useEffect(() => {
+    const syncPage = () => setIsCheckout(window.location.pathname === '/checkout')
+    window.addEventListener('popstate', syncPage)
+    return () => window.removeEventListener('popstate', syncPage)
+  }, [])
+
+  useEffect(() => {
+    document.title = isCheckout ? 'Checkout | Eldersons™ Brews' : 'Eldersons™ Brews'
+    if (isCheckout) window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [isCheckout])
+
+  useEffect(() => {
+    const section = document.getElementById(window.location.hash.slice(1))
+    if (section?.matches('.storefront > [id]')) section.scrollIntoView({ behavior: 'instant', block: 'start' })
+  }, [])
+
+  function openCheckout() {
+    if (window.location.pathname !== '/checkout') {
+      window.history.pushState(null, '', '/checkout')
+      setIsCheckout(true)
+    }
+  }
+
   return (
-    <CartProvider>
-      <Navigation />
-      <main>
-        <Hero />
-        <AboutUsSection />
-        <GingerAleSection />
-        <OrangeBoySection />
-        <LocateUsSection />
-        <BusinessSection />
-        <SupportSection />
-        <FooterSection />
-      </main>
+    <CartProvider openCheckout={openCheckout}>
+      {isCheckout ? <CheckoutPage /> : (
+        <>
+          <Navigation />
+          <main className="storefront">
+            <Hero />
+            <AboutUsSection />
+            <GingerAleSection />
+            <OrangeBoySection />
+            <LocateUsSection />
+            <BusinessSection />
+            <SupportSection />
+            <FooterSection />
+          </main>
+        </>
+      )}
       <CartDrawer />
     </CartProvider>
   )

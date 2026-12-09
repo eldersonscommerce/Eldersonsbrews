@@ -42,8 +42,16 @@
   font-weight: 900;
   letter-spacing: -0.085em;
   line-height: 0.98;
-  text-shadow: 1px 1px var(--pantone-blue), 4px 4px var(--pantone-blue);
   text-wrap: balance;
+}
+
+.product--ginger-ale .product__intro,
+.product--orange-boy .product__intro {
+  background: transparent;
+}
+
+.product--ginger-ale .product__heading-name {
+  text-shadow: 1px 1px var(--pantone-blue), 4px 4px var(--pantone-blue);
 }
 
 .product--orange-boy .product__heading-name {
@@ -182,7 +190,6 @@
     height: 34px;
     padding: 4px;
     border-radius: 50%;
-    background: var(--pantone-blue);
   }
 
   .nav__cart {
@@ -290,7 +297,7 @@
     letter-spacing: -0.085em;
     line-height: 1.08;
     text-wrap: balance;
-    text-shadow: 1px 1px var(--pantone-yellow), 3px 3px var(--pantone-yellow);
+    text-shadow: 2px 2px var(--pantone-yellow);
   }
 
   .mobile-flavours__slide--orange-boy {
@@ -300,7 +307,6 @@
 
   .mobile-flavours__slide--orange-boy .mobile-flavours__title {
     color: var(--orange-label);
-    text-shadow: 1px 1px var(--pantone-yellow), 3px 3px var(--pantone-yellow);
   }
 
   .mobile-flavours__slide .product__pack-picker,
@@ -512,17 +518,8 @@
     border-radius: 0;
   }
 
-  .locate-us__filters {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.35rem;
-    padding: 0 0 0.65rem;
-  }
-
   .locate-us__filters button {
-    padding-inline: 0.25rem;
     min-height: 44px;
-    font-size: 0.875rem;
   }
 
   .locate-us__map {
@@ -565,7 +562,6 @@
     gap: 1rem;
     margin-inline: -1rem;
     padding: 1.9rem 1.25rem 2.15rem;
-    border-bottom: 4px solid var(--pantone-yellow);
     text-align: center;
   }
 

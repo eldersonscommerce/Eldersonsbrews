@@ -5,7 +5,7 @@ export function LandingPackPrices({ packs }) {
     <div className="hero__pack-prices">
       {packs.map(pack => (
         <p className="hero__pack-price" key={pack.id}>
-          Box of {pack.size} · <strong>₹{pack.price.toLocaleString('en-IN')}</strong> <small>incl. GST</small>
+          Box of {pack.size} · <strong>₹{pack.price.toLocaleString('en-IN')}</strong> <small>incl. tax</small>
           {pack.size === 4 && (
             <>
               <span className="hero__bestseller-star" aria-hidden="true">★</span>

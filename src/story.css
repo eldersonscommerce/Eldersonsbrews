@@ -20,6 +20,74 @@
   background: linear-gradient(var(--color-white), var(--locator-background) var(--story-edge));
 }
 
+.founders {
+  padding-block: clamp(2.5rem, 7vw, 6rem);
+  background: var(--color-white);
+  color: var(--pantone-ink);
+}
+
+.founders__inner {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
+  align-items: center;
+  gap: clamp(1.5rem, 5vw, 5rem);
+}
+
+.founders__photo {
+  display: block;
+  width: 100%;
+  height: auto;
+  mask-image: linear-gradient(to right, black 86%, transparent);
+}
+
+.founders__content h2 {
+  margin: 0 0 1.25rem;
+  color: var(--pantone-yellow);
+  font: 900 clamp(2.25rem, 4.3vw, 4.5rem) / 1.05 "Archivo Black", var(--font-display);
+  letter-spacing: -0.045em;
+  -webkit-text-stroke: 0.025em currentColor;
+  text-shadow:
+    0.025em 0.025em var(--pantone-blue),
+    0.045em 0.045em var(--pantone-blue),
+    0.065em 0.065em var(--pantone-blue);
+}
+
+.founders__content p + p {
+  margin-top: 0.9em;
+}
+
+@media (min-width: 769px) {
+  .founders {
+    --founders-padding: clamp(1rem, 4svh, 2.5rem);
+    --founders-content-height: calc(100svh - var(--nav-height-scrolled) - 2 * var(--founders-padding));
+    padding-block: var(--founders-padding);
+  }
+
+  .founders__inner {
+    min-height: var(--founders-content-height);
+  }
+
+  .founders__photo {
+    max-height: var(--founders-content-height);
+    object-fit: contain;
+    object-position: right center;
+  }
+
+  .founders__content h2 {
+    font-size: clamp(2rem, min(4.3vw, 7svh), 4.5rem);
+  }
+
+  .founders__content .about-us__text {
+    font-size: clamp(1rem, min(2.1vw, 2.65svh), 2rem);
+  }
+}
+
+@media (max-width: 768px) {
+  .founders__inner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .hero__wordmark-tm,
 .footer__wordmark sup {
   position: absolute;
@@ -30,6 +98,20 @@
   line-height: 1;
 }
 
+.hero__wordmark-tm {
+  color: var(--hero-wordmark-color);
+}
+
+.founders__content h2 sup {
+  color: var(--pantone-blue);
+  font: 800 0.58em / 0 var(--font-display);
+  letter-spacing: 0;
+  margin-inline-start: 0.14em;
+  vertical-align: super;
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+}
+
 .hero__flavour-name sup,
 .mobile-flavours__title sup {
   font: inherit;
@@ -38,10 +120,6 @@
   line-height: 0;
   margin-inline: 0.12em;
   vertical-align: super;
-}
-
-.hero__bottle-card--ginger-ale .hero__flavour-name {
-  text-shadow: 2px 2px var(--pantone-yellow);
 }
 
 .footer__wordmark {
@@ -134,13 +212,8 @@
   text-decoration: none;
 }
 
-.location__contact-item[href]:hover {
+.location__contact-item:hover {
   background: var(--pantone-yellow);
-}
-
-.location__contact-item[aria-disabled="true"],
-.support__option[aria-disabled="true"] {
-  opacity: 0.65;
 }
 
 .location__contact-icon {
@@ -167,8 +240,12 @@
     );
   }
 
+  .ingredients {
+    text-align: left;
+  }
+
   .ingredients li {
-    justify-content: center;
+    align-items: flex-start;
   }
 
   .b2b__whatsapp {

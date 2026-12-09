@@ -94,6 +94,10 @@
   grid-column: 1 / -1;
 }
 
+.checkout__required-mark {
+  color: #b91c1c;
+}
+
 .checkout__fields input,
 .checkout__country strong {
   width: 100%;

@@ -81,13 +81,15 @@ export default function Checkout({ lines, editCart }) {
               <section className="checkout__card" aria-labelledby="checkout-contact">
                 <h2 id="checkout-contact">Contact details</h2>
                 <div className="checkout__fields">
-                  <label className="checkout__full">Full name
-                    <input name="name" autoComplete="name" required />
+                  <label className="checkout__full">
+                    <span>Full name <span className="checkout__required-mark" aria-hidden="true">*</span></span>
+                    <input name="name" autoComplete="name" required pattern=".*\S.*" />
                   </label>
                   <label>Email address
                     <input name="email" type="email" autoComplete="email" required />
                   </label>
-                  <label>Mobile number
+                  <label>
+                    <span>Mobile number <span className="checkout__required-mark" aria-hidden="true">*</span></span>
                     <input name="phone" type="tel" autoComplete="tel" pattern="[+]?[0-9]{10,15}" title="Enter 10 to 15 digits, with an optional + country code." required />
                   </label>
                 </div>
@@ -95,16 +97,20 @@ export default function Checkout({ lines, editCart }) {
               <section className="checkout__card" aria-labelledby="checkout-address">
                 <h2 id="checkout-address">Delivery address</h2>
                 <div className="checkout__fields">
-                  <label className="checkout__full">Street address
-                    <input name="address" autoComplete="shipping address-line1" placeholder="House or flat number, building and street" required />
+                  <label className="checkout__full">
+                    <span>Street address <span className="checkout__required-mark" aria-hidden="true">*</span></span>
+                    <input name="address" autoComplete="shipping address-line1" placeholder="House or flat number, building and street" required pattern=".*\S.*" />
                   </label>
-                  <label>City
-                    <input name="city" autoComplete="shipping address-level2" required />
+                  <label>
+                    <span>City <span className="checkout__required-mark" aria-hidden="true">*</span></span>
+                    <input name="city" autoComplete="shipping address-level2" required pattern=".*\S.*" />
                   </label>
-                  <label>State or union territory
-                    <input name="state" autoComplete="shipping address-level1" required />
+                  <label>
+                    <span>State or union territory <span className="checkout__required-mark" aria-hidden="true">*</span></span>
+                    <input name="state" autoComplete="shipping address-level1" required pattern=".*\S.*" />
                   </label>
-                  <label>PIN code
+                  <label>
+                    <span>PIN code <span className="checkout__required-mark" aria-hidden="true">*</span></span>
                     <input name="postalCode" value={quote?.pin || ''} placeholder="Set your delivery PIN" readOnly />
                   </label>
                   <div className="checkout__country"><span>Country</span><strong>India</strong></div>
@@ -134,7 +140,7 @@ export default function Checkout({ lines, editCart }) {
                 ))}
               </ul>
               <dl className="checkout__totals">
-                <div><dt>Items subtotal (incl. GST)</dt><dd>{rupees.format(subtotal)}</dd></div>
+                <div><dt>Items subtotal (incl. tax)</dt><dd>{rupees.format(subtotal)}</dd></div>
                 <div><dt>Shipping{quote ? ` to ${quote.area}` : ''}</dt><dd>{quote ? rupees.format(quote.fee) : 'Awaiting PIN'}</dd></div>
                 {quote && <div className="checkout__grand-total"><dt>Order total</dt><dd>{rupees.format(subtotal + quote.fee)}</dd></div>}
               </dl>
@@ -158,7 +164,7 @@ export default function Checkout({ lines, editCart }) {
         <h2 id="shipping-title">Where are we delivering?</h2>
         <p>Enter your PIN code to check the shipping cost.</p>
         <form onSubmit={calculateShipping}>
-          <label htmlFor="shipping-pin">Delivery PIN code</label>
+          <label htmlFor="shipping-pin">Delivery PIN code <span className="checkout__required-mark" aria-hidden="true">*</span></label>
           <input id="shipping-pin" value={pin} onChange={event => {
             setPin(event.target.value)
             setShippingMessage('')

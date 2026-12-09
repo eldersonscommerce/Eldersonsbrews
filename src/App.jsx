@@ -38,8 +38,7 @@ const CONFIG = {
   // Navigation sections
   sections: [
     { id: 'hero', label: 'Home' },
-    { id: 'ginger-ale', label: 'Ginger Ale' },
-    { id: 'orange-boy', label: 'Orange Boy' },
+    { id: 'ginger-ale', label: 'Shop' },
     { id: 'locate-us', label: 'Locate Us' },
     { id: 'business', label: 'B2B' },
     { id: 'support', label: 'Support' },
@@ -224,22 +223,24 @@ function Navigation() {
 }
 
 // Hero Section - Centered yellow logo with PC-only flanking bottles
-function DesktopLandingPurchase({ product }) {
+function DesktopLandingPurchase({ product, centered = false }) {
   const { buyNow } = useCart()
-  const [selectedPack, setSelectedPack] = useState(product.defaultPack)
+  const [packsByProduct, setPacksByProduct] = useState({})
+  const selectedPack = packsByProduct[product.id] ?? product.defaultPack
   const [smallPack, largePack] = product.packs
 
   function renderPack(pack) {
     return (
-      <button type="button" className="hero__pack-choice" aria-pressed={selectedPack === pack.id} onClick={() => setSelectedPack(pack.id)}>
+      <button type="button" className="hero__pack-choice" aria-pressed={selectedPack === pack.id} onClick={() => setPacksByProduct(packs => ({ ...packs, [product.id]: pack.id }))}>
         Box of {pack.size}
       </button>
     )
   }
 
   return (
-    <div className="hero__purchase" role="group" aria-label={`Choose a pack of ${product.name}`}>
+    <div className={`hero__purchase${centered ? ` hero__purchase--centered hero__purchase--${product.id}` : ''}`} role="group" aria-label={`Choose a pack of ${product.name}`}>
       {renderPack(smallPack)}
+      {renderPack(largePack)}
       <button
         type="button"
         className="btn btn--secondary hero__buy-btn"
@@ -248,40 +249,45 @@ function DesktopLandingPurchase({ product }) {
       >
         Buy Now<span className="hero__buy-product"> {product.name}</span>
       </button>
-      {renderPack(largePack)}
     </div>
   )
 }
 
 function Hero() {
   const products = [CONFIG.products.gingerAle, CONFIG.products.orangeBoy]
+  const [desktopProduct, setDesktopProduct] = useState(CONFIG.products.gingerAle)
+  const heroPhotos = {
+    'ginger-ale': ['/hero-ginger-ale-bottle.webp'],
+    'orange-boy': ['/hero-orange-boy-bottle.webp'],
+  }
 
   return (
     <section id="hero" className="hero" aria-labelledby="hero-title">
-      {/* Yellow Eldersons logo at top center with blue shadow */}
       <div className="hero__logo-stack" id="hero-title">
-        <img
-          src="/logo-yellow-text.png"
-          alt="Eldersons™ Brews"
-          className="hero__logo-main"
-        />
+        <span className="hero__logo-main" role="img" aria-label="Eldersons™ Brews" />
         <sup className="hero__wordmark-tm" aria-hidden="true">™</sup>
+        <p className="hero__tagline">Real fruit soft drink</p>
       </div>
 
       {/* Product shortcuts on the landing page */}
       <div className="hero__bottles-stage">
         {products.map(product => (
             <div className={`hero__bottle-card hero__bottle-card--${product.id}`} key={product.id}>
-              <img src={productPhotos[product.id][0]} alt={`Eldersons™ ${product.name}`} className="hero__bottle-card-img" />
+              <img src={heroPhotos[product.id][0]} alt={`Eldersons™ ${product.name}`} className="hero__bottle-card-img" />
               <div className="hero__product-details">
-                <h2 className="hero__flavour-name">Eldersons<sup>™</sup> {product.id === 'orange-boy' ? 'Orange boy' : product.name}</h2>
+                <h2 className="hero__flavour-name">
+                  <button type="button" className="hero__flavour-select" aria-pressed={desktopProduct.id === product.id} onClick={() => setDesktopProduct(product)}>
+                    Eldersons<sup>™</sup> {product.id === 'orange-boy' ? 'Orange boy' : product.name}
+                  </button>
+                </h2>
                 <LandingPackPrices packs={product.packs} />
               </div>
               <DesktopLandingPurchase product={product} />
             </div>
         ))}
+        <DesktopLandingPurchase product={desktopProduct} centered />
       </div>
-      <MobileFlavours products={products} photos={productPhotos} PurchaseControls={ProductPurchaseControls} />
+      <MobileFlavours products={products} photos={heroPhotos} PurchaseControls={ProductPurchaseControls} />
     </section>
   )
 }
@@ -323,6 +329,29 @@ function AboutUsSection() {
 }
 
 // ============================================================================
+function FoundersSection() {
+  return (
+    <section className="founders" aria-labelledby="founders-heading">
+      <div className="founders__inner container">
+        <img
+          className="founders__photo"
+          src="/eldersons-founders.jpeg"
+          alt="Kunal and Utkarsh, founders of Eldersons"
+          width="1023"
+          height="1280"
+          loading="lazy"
+        />
+        <div className="founders__content">
+          <h2 id="founders-heading">Meet The Eldersons<sup>™</sup></h2>
+          <p className="about-us__text">Hi, this is Kunal and Utkarsh, we’re the founders of eldersons real fruit soft drinks. We've been friends since school and both come from the real estate industry.</p>
+          <p className="about-us__text">We have been active in our family business for the last 7 years and we wanted to start something on our own and also solve for the very big issue of extra sugary, falsely marketed "good for you" soft drinks that cram the market shelves today. With eldersons, we want to put back the fruit in the softdrink. Why the name Eldersons? Because we are the eldest sons of our respective families. We like to keep it simple.</p>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+// ============================================================================
 // GINGER ALE SECTION
 // ============================================================================
 const gingerAleImages = [
@@ -333,8 +362,8 @@ const gingerAleImages = [
   'MUN08595.jpg',
 ]
 const orangeBoyImages = [
-  'MUN07561.jpg',
   'MUN08596.jpg',
+  'MUN07561.jpg',
   'MUN08598.jpg',
   'MUN08599.jpg',
   'MUN07583.png',
@@ -343,10 +372,7 @@ const orangeBoyImages = [
 const productPhotos = Object.fromEntries([
   ['ginger-ale', gingerAleImages],
   ['orange-boy', orangeBoyImages],
-].map(([id, files]) => [id, [
-  `/${id}-bottle.png`,
-  ...files.map(file => `/product-photos/${id}/${file}`),
-]]))
+].map(([id, files]) => [id, files.map(file => `/product-photos/${id}/${file}`)]))
 
 function ProductGallery({ product, images }) {
   const [imageIndex, setImageIndex] = useState(0)
@@ -438,7 +464,7 @@ function ProductPurchaseControls({ product, active = true, compactPacks = false 
               tabIndex={active ? undefined : -1}
               onClick={() => setSelectedPack(pack.id)}
             >
-              {compactPacks ? `Box of ${pack.size}` : `Box of ${pack.size}: Rs. ${pack.price}/- (incl GST)`}
+              {compactPacks ? `Box of ${pack.size}` : `Box of ${pack.size}: Rs. ${pack.price}/- (incl tax)`}
             </button>
           ))}
         </div>
@@ -499,7 +525,7 @@ function GingerAleSection() {
             ['ginger', 'Raw ginger'],
             ['sugar', 'Organic cane sugar'],
             ['salt', 'Salt'],
-            ['acid', 'Acids and preservatives'],
+            ['acid', 'Edible acids'],
             ['extract', 'Dried ginger extract'],
           ]} />
           <ProductPurchaseControls product={product} />
@@ -537,7 +563,7 @@ function OrangeBoySection() {
             ['water', 'Carbonated water'],
             ['orange', 'Cold-pressed orange juice'],
             ['sugar', 'Organic cane sugar'],
-            ['acid', 'Acids and preservatives'],
+            ['acid', 'Edible acids'],
             ['zest', 'Orange zest'],
             ['extract', 'Orange zest extract'],
           ]} />
@@ -636,93 +662,9 @@ function loadStores() {
 }
 
 const goaRegions = {
-  all: { label: 'All Goa', query: 'Goa, India' },
-  northGoa: { label: 'North Goa', query: 'North Goa District, Goa, India' },
-  southGoa: { label: 'South Goa', query: 'South Goa District, Goa, India' },
-}
-const mapsKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY
-let mapsReady
-
-function loadGoogleMaps() {
-  mapsReady ??= new Promise((resolve, reject) => {
-    window.eldersonsMapsReady = () => resolve(window.google.maps)
-    window.gm_authFailure = reject
-    const script = document.createElement('script')
-    script.async = true
-    script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(mapsKey)}&loading=async&callback=eldersonsMapsReady`
-    script.onerror = reject
-    document.head.append(script)
-  })
-  return mapsReady
-}
-
-function GoogleStoreMap({ pins, query }) {
-  const element = useRef(null)
-  const [failed, setFailed] = useState(false)
-  const showPins = Boolean(mapsKey && pins.length && !failed)
-
-  useEffect(() => {
-    if (!showPins) return
-
-    let cancelled = false
-    const markers = []
-    const mapElement = element.current
-    loadGoogleMaps().then(async maps => {
-      const [{ Map }, { AdvancedMarkerElement }] = await Promise.all([
-        maps.importLibrary('maps'),
-        maps.importLibrary('marker'),
-      ])
-      if (cancelled) return
-
-      const map = new Map(mapElement, {
-        mapId: import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || 'DEMO_MAP_ID',
-        gestureHandling: 'cooperative',
-      })
-      const bounds = new maps.LatLngBounds()
-      const info = new maps.InfoWindow()
-      for (const store of pins) {
-        const position = { lat: store.lat, lng: store.lng }
-        const marker = new AdvancedMarkerElement({ map, position, title: store.name, gmpClickable: true })
-        marker.addEventListener('gmp-click', () => {
-          const label = document.createElement('div')
-          label.textContent = store.name
-          info.setContent(label)
-          info.open({ map, anchor: marker })
-        })
-        markers.push(marker)
-        bounds.extend(position)
-      }
-      if (pins.length === 1) {
-        map.setCenter(bounds.getCenter())
-        map.setZoom(15)
-      } else {
-        map.fitBounds(bounds, 48)
-      }
-    }).catch(() => {
-      if (!cancelled) setFailed(true)
-    })
-
-    return () => {
-      cancelled = true
-      for (const marker of markers) marker.map = null
-      mapElement.replaceChildren()
-    }
-  }, [pins, showPins])
-
-  if (showPins) {
-    return <div className="locate-us__map" ref={element} aria-label="Google Maps store locations" />
-  }
-
-  return (
-    <iframe
-      className="locate-us__map"
-      title={`Google Maps: ${query}`}
-      src={`https://maps.google.com/maps?q=${encodeURIComponent(query)}&output=embed`}
-      loading="lazy"
-      allowFullScreen
-      referrerPolicy="strict-origin-when-cross-origin"
-    />
-  )
+  all: 'All Goa',
+  northGoa: 'North Goa',
+  southGoa: 'South Goa',
 }
 
 function LocateUsSection() {
@@ -733,18 +675,10 @@ function LocateUsSection() {
     () => region === 'all' ? [...stores.northGoa, ...stores.southGoa] : stores[region],
     [region, stores]
   )
-  const pins = React.useMemo(
-    () => visibleStores.filter(store => (
-      Number.isFinite(store.lat) && store.lat >= -90 && store.lat <= 90 &&
-      Number.isFinite(store.lng) && store.lng >= -180 && store.lng <= 180
-    )).slice(0, 10),
-    [visibleStores]
-  )
-
   return (
     <section id="locate-us" className="locate-us" aria-labelledby="locate-us-heading">
       <div className="locate-us__inner container">
-        <p className="locate-us__announcement">Coming soon to Bangalore and Mumbai</p>
+        <p className="locate-us__announcement">Coming soon to Bangalore, Mumbai and Delhi</p>
         <header className="locate-us__header">
           <h2 id="locate-us-heading" className="locate-us__headline">LOCATE US</h2>
           <p>Find Eldersons™ in Goa.</p>
@@ -752,21 +686,19 @@ function LocateUsSection() {
 
         <div className="locate-us__stage">
           <div className="locate-us__map-card">
-            <div className="locate-us__filters" role="group" aria-label="Filter by Goa region">
-              {Object.entries(goaRegions).map(([id, item]) => (
-                <button key={id} type="button" aria-pressed={region === id} onClick={() => setRegion(id)}>
-                  {item.label}
-                </button>
-              ))}
-            </div>
-            <GoogleStoreMap pins={pins} query={mapRegion.query} />
+            <div className="locate-us__map"><img src="/locate-us-map.webp" alt="Illustrated map with storefront markers" loading="lazy" /></div>
           </div>
 
           <aside className="locate-us__details">
-            <div>
-              <h3>{region === 'all' ? 'Stores across Goa' : `Stores in ${mapRegion.label}`}</h3>
-              {visibleStores.length === 0 && <p>No stores listed in this region yet.</p>}
+            <h3>{region === 'all' ? 'Stores across Goa' : `Stores in ${mapRegion}`}</h3>
+            <div className="locate-us__filters" role="group" aria-label="Filter by Goa region">
+              {Object.entries(goaRegions).map(([id, label]) => (
+                <button key={id} type="button" aria-pressed={region === id} onClick={() => setRegion(id)}>
+                  {label}
+                </button>
+              ))}
             </div>
+            {visibleStores.length === 0 && <p>No stores listed in this region yet.</p>}
             <ul className="locate-us__store-list" aria-label="Store directions">
               {visibleStores.map(store => (
                 <li key={store.id}>
@@ -820,7 +752,7 @@ function BusinessSection() {
         <div className="b2b__poster">
           <div className="b2b__intro">
             <h2 id="b2b-headline"><span>B2B</span> Partner with us</h2>
-            <p>Bring Eldersons™ Ginger Ale and Orange Boy to your shelves, restaurant, or distribution network.</p>
+            <p>Bring Eldersons™ soft drinks to your shelves, restaurant, or distribution network.</p>
           </div>
           <svg className="b2b__handshake" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="m11 17 2 2a1 1 0 1 0 3-3" />
@@ -842,8 +774,8 @@ function BusinessSection() {
           <form className="b2b-form" onSubmit={handleSubmit}>
             <div className="b2b-form__row">
               <label>
-                Your name
-                <input name="name" autoComplete="name" required />
+                <span>Your name <span className="b2b-form__required-mark" aria-hidden="true">*</span></span>
+                <input name="name" autoComplete="name" required pattern=".*\S.*" />
               </label>
               <label>
                 Business name
@@ -852,7 +784,7 @@ function BusinessSection() {
             </div>
             <div className="b2b-form__row">
               <label>
-                Work email
+                <span>Work email <span className="b2b-form__required-mark" aria-hidden="true">*</span></span>
                 <input name="email" type="email" autoComplete="email" required />
               </label>
               <label>
@@ -1144,6 +1076,7 @@ function App() {
           <main className="storefront">
             <Hero />
             <AboutUsSection />
+            <FoundersSection />
             <GingerAleSection />
             <OrangeBoySection />
             <LocateUsSection />

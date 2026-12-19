@@ -193,7 +193,7 @@ function usePackPurchase(product) {
       : atLimit ? `Max ${orderBoxLimits[selectedPack]} boxes per order`
         : available <= cartQuantity(product.id, selectedPack) ? 'Stock limit in cart' : ''
   const choosePack = packId => setPreferredPacks(previous => ({ ...previous, [product.id]: packId }))
-  return { selectedPack, choosePack, unavailable, isSoldOut: packId => stockForPack(product.id, packId) === 0 }
+  return { selectedPack, choosePack, unavailable, atLimit, isSoldOut: packId => stockForPack(product.id, packId) === 0 }
 }
 
 // Navigation Component
@@ -492,7 +492,7 @@ function ProductGallery({ product, images }) {
 
 function ProductPurchaseControls({ product, preview = false, active = true }) {
   const { addItem, buyNow } = useCart()
-  const { selectedPack, choosePack, unavailable, isSoldOut } = usePackPurchase(product)
+  const { selectedPack, choosePack, unavailable, atLimit, isSoldOut } = usePackPurchase(product)
   const labelId = React.useId()
 
   return (
@@ -540,7 +540,7 @@ function ProductPurchaseControls({ product, preview = false, active = true }) {
             Add to Cart
           </button>
           <button className="btn btn--secondary btn--lg product__buy" disabled={Boolean(unavailable)} onClick={() => buyNow(product.id, selectedPack)}>
-            {unavailable || 'Buy Now'}
+            {atLimit ? 'Buy Now' : unavailable || 'Buy Now'}
           </button>
         </div>
       )}

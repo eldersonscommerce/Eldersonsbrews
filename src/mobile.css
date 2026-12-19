@@ -306,31 +306,18 @@
     color: var(--orange-label);
   }
 
-  .mobile-flavours__slide .product__pack-picker,
-  .mobile-flavours__slide .product__purchase-actions {
-    max-width: 25rem;
-  }
-
-  .mobile-flavours__slide .product__pack-options {
-    max-width: 18rem;
-  }
-
-  .mobile-flavours__slide .product__purchase-actions {
+  .mobile-flavours__slide .hero__buy-btn {
+    display: inline-flex;
+    width: min(100%, 16rem);
+    min-height: 54px;
     margin-top: 0.25rem;
   }
 
-  .mobile-flavours__slide .product__purchase-actions .btn {
-    min-width: 0;
-    min-height: 58px;
-    padding: 0.5rem;
-    font-size: 1.05rem;
+  .mobile-flavours__slide .hero__buy-product {
+    display: none;
   }
 
-  .mobile-flavours__slide .product__buy {
-    font-weight: 900;
-  }
-
-  .mobile-flavours__slide--orange-boy .product__purchase-actions .product__buy {
+  .mobile-flavours__slide--orange-boy .hero__buy-btn {
     border-color: var(--orange-label);
     background: var(--orange-label);
     color: var(--pantone-yellow);

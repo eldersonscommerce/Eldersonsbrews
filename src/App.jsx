@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react'
 import Checkout from './Checkout'
-import { LandingPackPrices, MobileFlavours, ProductIngredients, ProductTitle } from './MobileShop'
+import { LandingBuyLink, LandingPackPrices, MobileFlavours, ProductIngredients, ProductTitle } from './MobileShop'
 import { stockKey, useStoreStock } from './stock'
 
 // Configuration - Single source of truth for business data
@@ -189,7 +189,7 @@ function usePackPurchase(product, preferredPack) {
     : available === 0 ? 'Out of stock'
       : atLimit ? `Max ${orderBoxLimits[selectedPack]} boxes per order`
         : available <= cartQuantity(product.id, selectedPack) ? 'Stock limit in cart' : ''
-  return { selectedPack, unavailable, atLimit, isSoldOut: packId => stockForPack(product.id, packId) === 0 }
+  return { selectedPack, unavailable, isSoldOut: packId => stockForPack(product.id, packId) === 0 }
 }
 
 // Navigation Component
@@ -277,42 +277,9 @@ function Navigation() {
 }
 
 // Hero Section - Centered yellow logo with PC-only flanking bottles
-function DesktopLandingPurchase({ product, centered = false }) {
-  const { buyNow } = useCart()
-  const [packsByProduct, setPacksByProduct] = useState({})
-  const { selectedPack, unavailable, atLimit, isSoldOut } = usePackPurchase(product, packsByProduct[product.id] ?? product.defaultPack)
-  const [smallPack, largePack] = product.packs
-
-  function renderPack(pack) {
-    return (
-      <button type="button" className="hero__pack-choice" disabled={isSoldOut(pack.id)} aria-pressed={selectedPack === pack.id} onClick={() => setPacksByProduct(packs => ({ ...packs, [product.id]: pack.id }))}>
-        Box of {pack.size}
-        {isSoldOut(pack.id) && <small className="pack-stock-status">Out of stock</small>}
-      </button>
-    )
-  }
-
-  return (
-    <div className={`hero__purchase${centered ? ` hero__purchase--centered hero__purchase--${product.id}` : ''}`} role="group" aria-label={`Choose a pack of ${product.name}`}>
-      {renderPack(smallPack)}
-      {renderPack(largePack)}
-      <button
-        type="button"
-        className="btn btn--secondary hero__buy-btn"
-        aria-label={unavailable ? `${product.name}: ${unavailable}` : `Buy ${product.name} now`}
-        disabled={Boolean(unavailable)}
-        onClick={() => buyNow(product.id, selectedPack)}
-      >
-        {atLimit ? 'Buy Now' : unavailable || 'Buy Now'}<span className="hero__buy-product"> {product.name}</span>
-      </button>
-    </div>
-  )
-}
-
 function Hero() {
   const { stockForPack } = useCart()
   const products = [CONFIG.products.gingerAle, CONFIG.products.orangeBoy]
-  const [desktopProduct, setDesktopProduct] = useState(CONFIG.products.gingerAle)
   const heroPhotos = {
     'ginger-ale': ['/hero-ginger-ale-bottle.webp'],
     'orange-boy': ['/hero-orange-boy-bottle.webp'],
@@ -333,18 +300,15 @@ function Hero() {
               <img src={heroPhotos[product.id][0]} alt={`Eldersons™ ${product.name}`} className="hero__bottle-card-img" />
               <div className="hero__product-details">
                 <h2 className="hero__flavour-name">
-                  <button type="button" className="hero__flavour-select" aria-pressed={desktopProduct.id === product.id} onClick={() => setDesktopProduct(product)}>
-                    Eldersons<sup>™</sup> {product.id === 'orange-boy' ? 'Orange boy' : product.name}
-                  </button>
+                  Eldersons<sup>™</sup> {product.name}
                 </h2>
                 <LandingPackPrices product={product} stockForPack={stockForPack} />
               </div>
-              <DesktopLandingPurchase product={product} />
+              <LandingBuyLink product={product} />
             </div>
         ))}
-        <DesktopLandingPurchase product={desktopProduct} centered />
       </div>
-      <MobileFlavours products={products} photos={heroPhotos} PurchaseControls={ProductPurchaseControls} stockForPack={stockForPack} />
+      <MobileFlavours products={products} photos={heroPhotos} stockForPack={stockForPack} />
     </section>
   )
 }
@@ -502,10 +466,10 @@ function ProductGallery({ product, images }) {
   )
 }
 
-function ProductPurchaseControls({ product, active = true, compactPacks = false }) {
+function ProductPurchaseControls({ product }) {
   const { addItem, buyNow } = useCart()
   const [preferredPack, setPreferredPack] = useState(product.defaultPack || product.packs[0]?.id || '')
-  const { selectedPack, unavailable, atLimit, isSoldOut } = usePackPurchase(product, preferredPack)
+  const { selectedPack, unavailable, isSoldOut } = usePackPurchase(product, preferredPack)
   const labelId = React.useId()
 
   return (
@@ -520,17 +484,16 @@ function ProductPurchaseControls({ product, active = true, compactPacks = false 
               className={`pack-option ${selectedPack === pack.id ? 'selected' : ''}`}
               aria-pressed={selectedPack === pack.id}
               disabled={isSoldOut(pack.id)}
-              tabIndex={active ? undefined : -1}
               onClick={() => setPreferredPack(pack.id)}
             >
-              {compactPacks ? `Box of ${pack.size}` : `Box of ${pack.size}: Rs. ${pack.price}/- (incl tax)`}
+              {`Box of ${pack.size}: Rs. ${pack.price}/- (incl tax)`}
               {isSoldOut(pack.id) && <small className="pack-stock-status">Out of stock</small>}
             </button>
           ))}
         </div>
       </div>
       <div className="product__purchase-actions">
-        <button className="btn btn--primary btn--lg product__cart" disabled={Boolean(unavailable)} tabIndex={active ? undefined : -1} onClick={() => addItem(product.id, selectedPack)}>
+        <button className="btn btn--primary btn--lg product__cart" disabled={Boolean(unavailable)} onClick={() => addItem(product.id, selectedPack)}>
           <svg
             width="20"
             height="20"
@@ -547,8 +510,8 @@ function ProductPurchaseControls({ product, active = true, compactPacks = false 
           </svg>
           Add to Cart
         </button>
-        <button className="btn btn--secondary btn--lg product__buy" disabled={Boolean(unavailable)} tabIndex={active ? undefined : -1} onClick={() => buyNow(product.id, selectedPack)}>
-          {compactPacks && atLimit ? 'Buy Now' : unavailable || 'Buy Now'}
+        <button className="btn btn--secondary btn--lg product__buy" disabled={Boolean(unavailable)} onClick={() => buyNow(product.id, selectedPack)}>
+          {unavailable || 'Buy Now'}
         </button>
       </div>
     </>

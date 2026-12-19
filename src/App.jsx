@@ -184,11 +184,12 @@ function usePackPurchase(product, preferredPack) {
     ? product.packs.find(pack => stockForPack(product.id, pack.id) > 0)?.id ?? preferredPack
     : preferredPack
   const available = stockForPack(product.id, selectedPack)
+  const atLimit = available > 0 && boxLimitReached(product.id, selectedPack)
   const unavailable = available === null ? stockMessage
     : available === 0 ? 'Out of stock'
-      : boxLimitReached(product.id, selectedPack) ? `Max ${orderBoxLimits[selectedPack]} boxes per order`
+      : atLimit ? `Max ${orderBoxLimits[selectedPack]} boxes per order`
         : available <= cartQuantity(product.id, selectedPack) ? 'Stock limit in cart' : ''
-  return { selectedPack, unavailable, isSoldOut: packId => stockForPack(product.id, packId) === 0 }
+  return { selectedPack, unavailable, atLimit, isSoldOut: packId => stockForPack(product.id, packId) === 0 }
 }
 
 // Navigation Component
@@ -279,7 +280,7 @@ function Navigation() {
 function DesktopLandingPurchase({ product, centered = false }) {
   const { buyNow } = useCart()
   const [packsByProduct, setPacksByProduct] = useState({})
-  const { selectedPack, unavailable, isSoldOut } = usePackPurchase(product, packsByProduct[product.id] ?? product.defaultPack)
+  const { selectedPack, unavailable, atLimit, isSoldOut } = usePackPurchase(product, packsByProduct[product.id] ?? product.defaultPack)
   const [smallPack, largePack] = product.packs
 
   function renderPack(pack) {
@@ -302,7 +303,7 @@ function DesktopLandingPurchase({ product, centered = false }) {
         disabled={Boolean(unavailable)}
         onClick={() => buyNow(product.id, selectedPack)}
       >
-        {unavailable || 'Buy Now'}<span className="hero__buy-product"> {product.name}</span>
+        {atLimit ? 'Buy Now' : unavailable || 'Buy Now'}<span className="hero__buy-product"> {product.name}</span>
       </button>
     </div>
   )
@@ -503,7 +504,7 @@ function ProductGallery({ product, images }) {
 function ProductPurchaseControls({ product, active = true, compactPacks = false }) {
   const { addItem, buyNow } = useCart()
   const [preferredPack, setPreferredPack] = useState(product.defaultPack || product.packs[0]?.id || '')
-  const { selectedPack, unavailable, isSoldOut } = usePackPurchase(product, preferredPack)
+  const { selectedPack, unavailable, atLimit, isSoldOut } = usePackPurchase(product, preferredPack)
   const labelId = React.useId()
 
   return (
@@ -546,7 +547,7 @@ function ProductPurchaseControls({ product, active = true, compactPacks = false 
           Add to Cart
         </button>
         <button className="btn btn--secondary btn--lg product__buy" disabled={Boolean(unavailable)} tabIndex={active ? undefined : -1} onClick={() => buyNow(product.id, selectedPack)}>
-          {unavailable || 'Buy Now'}
+          {compactPacks && atLimit ? 'Buy Now' : unavailable || 'Buy Now'}
         </button>
       </div>
     </>

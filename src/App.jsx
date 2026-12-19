@@ -57,6 +57,10 @@ const CartContext = React.createContext(null)
 const cartStorageKey = 'eldersons-cart'
 const orderBoxLimits = { 'pack-16': 2, 'pack-4': 6 }
 
+function boxesOfSize(items, packId) {
+  return items.reduce((total, item) => total + (item.packId === packId ? item.quantity : 0), 0)
+}
+
 function boxesForPack(items, productId, packId) {
   return items.reduce((total, item) => total + (
     item.productId === productId && item.packId === packId ? item.quantity : 0
@@ -91,10 +95,10 @@ function CartProvider({ children, openCheckout }) {
   const { counts, status } = useStoreStock()
   const stockForPack = (productId, packId) => counts ? counts.get(stockKey(productId, packId)) ?? 0 : null
   const cartQuantity = (productId, packId) => boxesForPack(items, productId, packId)
-  const boxLimitReached = (productId, packId) => cartQuantity(productId, packId) >= orderBoxLimits[packId]
-  const cartLimitExceeded = items.some(({ productId, packId }) => cartQuantity(productId, packId) > orderBoxLimits[packId])
+  const boxLimitReached = packId => boxesOfSize(items, packId) >= orderBoxLimits[packId]
+  const cartLimitExceeded = Object.entries(orderBoxLimits).some(([packId, limit]) => boxesOfSize(items, packId) > limit)
   const stockMessage = status === 'loading' ? 'Checking stock…' : 'Stock temporarily unavailable'
-  const cartIssue = cartLimitExceeded ? 'For each flavor, you can buy up to 2 boxes of 16 and 6 boxes of 4 per order.' : items.length === 0 ? '' : !counts ? stockMessage : items.some(
+  const cartIssue = cartLimitExceeded ? 'Per order, you can buy up to 6 boxes of 4 and 2 boxes of 16 across both flavors.' : items.length === 0 ? '' : !counts ? stockMessage : items.some(
     item => item.quantity > stockForPack(item.productId, item.packId)
   ) ? 'Some boxes in your cart are out of stock or exceed available stock.' : ''
 
@@ -109,11 +113,11 @@ function CartProvider({ children, openCheckout }) {
   const addItem = (productId, packId, quantity = 1, showCart = true) => {
     const available = stockForPack(productId, packId)
     if (available === null || cartQuantity(productId, packId) + quantity > available
-      || cartQuantity(productId, packId) + quantity > orderBoxLimits[packId]) return false
+      || boxesOfSize(items, packId) + quantity > orderBoxLimits[packId]) return false
     setItems(prev => {
       const existing = prev.find(i => i.productId === productId && i.packId === packId)
       const nextQuantity = boxesForPack(prev, productId, packId) + quantity
-      if (nextQuantity > available || nextQuantity > orderBoxLimits[packId]) return prev
+      if (nextQuantity > available || boxesOfSize(prev, packId) + quantity > orderBoxLimits[packId]) return prev
       if (existing) {
         return prev.map(i => i === existing ? { ...i, quantity: i.quantity + quantity } : i)
       }
@@ -149,7 +153,7 @@ function CartProvider({ children, openCheckout }) {
       if (item.productId !== productId || item.packId !== packId) return item
       const increase = quantity - item.quantity
       if (increase > 0 && (quantity > (stockForPack(productId, packId) ?? 0)
-        || boxesForPack(prev, productId, packId) + increase > orderBoxLimits[packId])) return item
+        || boxesOfSize(prev, packId) + increase > orderBoxLimits[packId])) return item
       return { ...item, quantity }
     }))
   }
@@ -187,7 +191,7 @@ function usePackPurchase(product) {
     ? product.packs.find(pack => stockForPack(product.id, pack.id) > 0)?.id ?? preferredPack
     : preferredPack
   const available = stockForPack(product.id, selectedPack)
-  const atLimit = available > 0 && boxLimitReached(product.id, selectedPack)
+  const atLimit = available > 0 && boxLimitReached(selectedPack)
   const unavailable = available === null ? stockMessage
     : available === 0 ? 'Out of stock'
       : atLimit ? `Max ${orderBoxLimits[selectedPack]} boxes per order`
@@ -1005,12 +1009,12 @@ function CartDrawer() {
                       <div style={{ fontSize: 'var(--fs-sm)', color: '#666' }}>₹{pack?.price || 0} each</div>
                       {available === 0 && <small className="pack-stock-status">Out of stock</small>}
                       {available > 0 && item.quantity > available && <small className="pack-stock-status">Only {available} available</small>}
-                      {boxLimitReached(item.productId, item.packId) && <small className="pack-stock-status">Max {orderBoxLimits[item.packId]} boxes per order</small>}
+                      {boxLimitReached(item.packId) && <small className="pack-stock-status">Max {orderBoxLimits[item.packId]} boxes per order</small>}
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
                       <button onClick={() => updateQuantity(item.productId, item.packId, item.quantity - 1)} aria-label="Decrease quantity" style={{ width: 32, height: 32, border: '1px solid #ddd', borderRadius: 'var(--btn-radius)', background: 'white', cursor: 'pointer' }}>−</button>
                       <span style={{ minWidth: 32, textAlign: 'center' }}>{item.quantity}</span>
-                      <button disabled={available === null || item.quantity >= available || boxLimitReached(item.productId, item.packId)} onClick={() => updateQuantity(item.productId, item.packId, item.quantity + 1)} aria-label="Increase quantity" style={{ width: 32, height: 32, border: '1px solid #ddd', borderRadius: 'var(--btn-radius)', background: 'white', cursor: 'pointer' }}>+</button>
+                      <button disabled={available === null || item.quantity >= available || boxLimitReached(item.packId)} onClick={() => updateQuantity(item.productId, item.packId, item.quantity + 1)} aria-label="Increase quantity" style={{ width: 32, height: 32, border: '1px solid #ddd', borderRadius: 'var(--btn-radius)', background: 'white', cursor: 'pointer' }}>+</button>
                       <button onClick={() => removeItem(item.productId, item.packId)} aria-label="Remove item" style={{ width: 32, height: 32, border: 'none', background: 'none', cursor: 'pointer', color: '#999' }}>×</button>
                     </div>
                   </li>

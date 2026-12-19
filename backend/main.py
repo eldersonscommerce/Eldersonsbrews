@@ -174,15 +174,10 @@ def save_order(order, response, idempotency_key, expected_total=None):
             {**catalog_by_key[item.productId, item.packId], "quantity": item.quantity, "order_id": order_id}
             for item in items
         ]
-        boxes_by_flavor_and_size = {}
-        for line in lines:
-            size = line["pack_size"]
-            key = (line["product_id"], size)
-            boxes = boxes_by_flavor_and_size.get(key, 0) + line["quantity"]
-            limit = ORDER_BOX_LIMITS.get(size)
-            if limit is not None and boxes > limit:
-                raise HTTPException(422, f"Limit of {limit} boxes of {size} of {line['product_name']} per order.")
-            boxes_by_flavor_and_size[key] = boxes
+        for size, limit in ORDER_BOX_LIMITS.items():
+            boxes = sum(line["quantity"] for line in lines if line["pack_size"] == size)
+            if boxes > limit:
+                raise HTTPException(422, f"Limit of {limit} boxes of {size} per order across both flavors.")
         subtotal = sum(line["unit_price_paise"] * line["quantity"] for line in lines)
         if expected_total is not None:
             if subtotal + quote["fee_paise"] != expected_total:

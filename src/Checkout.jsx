@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { getShippingQuote } from './shipping'
+import { checkoutKey, loadPaymentSession, loadRazorpay, paymentRequest, savePaymentSession } from './razorpay'
 
 const rupees = new Intl.NumberFormat('en-IN', {
   style: 'currency',
@@ -7,59 +8,142 @@ const rupees = new Intl.NumberFormat('en-IN', {
   maximumFractionDigits: 0,
 })
 
-function ConfirmationPreview({ dialogRef }) {
-  return (
-    <dialog ref={dialogRef} className="checkout-confirmation" aria-labelledby="confirmation-title">
-      <div className="checkout-confirmation__art" aria-hidden="true">
-        <svg viewBox="0 0 64 64" fill="none">
-          <path d="m19 32 9 9 17-18" />
-        </svg>
-        {Array.from({ length: 12 }, (_, index) => (
-          <span key={index} style={{ '--confetti-angle': `${index * 30}deg` }} />
-        ))}
-      </div>
-      <p className="checkout-confirmation__label">Confirmation preview</p>
-      <h2 id="confirmation-title">Order placed!</h2>
-      <p>This is a preview. No order was created and no payment was taken.</p>
-      <form method="dialog">
-        <button className="checkout__button" autoFocus>Back to checkout</button>
-      </form>
-    </dialog>
-  )
-}
-
-export default function Checkout({ lines, editCart }) {
-  const preview = useRef(null)
+export default function Checkout({ lines, editCart, stockMessage, onPaid }) {
   const shippingDialog = useRef(null)
   const [pin, setPin] = useState('')
   const [quote, setQuote] = useState(null)
   const [shippingMessage, setShippingMessage] = useState('')
+  const [shippingBusy, setShippingBusy] = useState(false)
   const hasItems = lines.length > 0
+  const [payment, setPayment] = useState(loadPaymentSession)
+  const [paidOrder, setPaidOrder] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [paymentMessage, setPaymentMessage] = useState('')
+  const attempt = useRef(null)
+  const canPay = hasItems && !stockMessage && !payment && !paidOrder
   const subtotal = lines.reduce((sum, { pack, quantity }) => sum + pack.price * quantity, 0)
 
   useEffect(() => {
-    if (hasItems && !shippingDialog.current.open) shippingDialog.current.showModal()
-  }, [hasItems])
+    if (canPay && !quote && !shippingDialog.current.open) shippingDialog.current.showModal()
+    if (!canPay && shippingDialog.current.open) shippingDialog.current.close()
+  }, [canPay, quote])
 
-  function calculateShipping(event) {
+  async function calculateShipping(event) {
     event.preventDefault()
-    const result = getShippingQuote(pin)
-    setQuote(result)
-    if (!result) {
-      setShippingMessage('Shipping rates are not set for this PIN code yet.')
-      return
-    }
+    if (shippingBusy) return
+    setShippingBusy(true)
     setShippingMessage('')
-    shippingDialog.current.close()
+    try {
+      setQuote(await getShippingQuote(pin))
+      shippingDialog.current?.close()
+    } catch (error) {
+      setQuote(null)
+      setShippingMessage(error.message)
+    } finally {
+      setShippingBusy(false)
+    }
   }
 
-  function showConfirmation(event) {
+  function remember(session) {
+    savePaymentSession(session)
+    setPayment(session)
+  }
+
+  function handlePaymentStatus(session, status) {
+    if (status === 'paid') {
+      setPaidOrder(session.order.id)
+      remember(null)
+      onPaid(session.items)
+    } else if (status === 'payment_review') {
+      remember({ ...session, order: { ...session.order, status } })
+    }
+    return status
+  }
+
+  async function verifyPayment(session, result) {
+    const pending = { ...session, result }
+    remember(pending)
+    try {
+      const verified = await paymentRequest(`${session.order.id}/verify`, session.key, result)
+      if (handlePaymentStatus(pending, verified.status) === 'pending_payment') {
+        setPaymentMessage('Payment is awaiting confirmation. Check its status before trying again.')
+      }
+    } catch (error) {
+      setPaymentMessage(`${error.message} Check payment status before trying again.`)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function openPayment(session, customer) {
+    const Razorpay = await loadRazorpay()
+    let verifying = false
+    const checkout = new Razorpay({
+      key: session.order.key,
+      order_id: session.order.razorpay_order_id,
+      amount: session.order.amount,
+      currency: session.order.currency,
+      name: 'Eldersons Brews',
+      prefill: customer ? { name: customer.name, email: customer.email, contact: customer.phone } : undefined,
+      handler: ({ razorpay_order_id, razorpay_payment_id, razorpay_signature }) => {
+        verifying = true
+        verifyPayment(session, { razorpay_order_id, razorpay_payment_id, razorpay_signature })
+      },
+      modal: { ondismiss: () => { if (!verifying) setBusy(false) } },
+      theme: { color: '#0080c7' },
+    })
+    checkout.on('payment.failed', () => setPaymentMessage('Payment failed. You can retry this order in Razorpay.'))
+    checkout.open()
+  }
+
+  async function startPayment(event) {
     event.preventDefault()
+    if (!canPay || busy) return
     if (!quote) {
       shippingDialog.current.showModal()
       return
     }
-    preview.current.showModal()
+    const customer = Object.fromEntries(new FormData(event.currentTarget))
+    const items = lines.map(({ productId, packId, quantity }) => ({ productId, packId, quantity }))
+    const payload = { customer, items, expected_total_paise: (subtotal + quote.fee) * 100 }
+    const fingerprint = JSON.stringify(payload)
+    if (attempt.current?.fingerprint !== fingerprint) attempt.current = { fingerprint, key: checkoutKey() }
+    const { key } = attempt.current
+    setBusy(true)
+    setPaymentMessage('')
+    try {
+      const order = await paymentRequest('checkout', key, payload)
+      const session = { order, key, items }
+      remember(session)
+      if (handlePaymentStatus(session, order.status) === 'pending_payment') await openPayment(session, customer)
+      else setBusy(false)
+    } catch (error) {
+      setPaymentMessage(error.message)
+      setBusy(false)
+    }
+  }
+
+  async function resumePayment(reopen) {
+    if (busy) return
+    setBusy(true)
+    setPaymentMessage('')
+    try {
+      const status = await paymentRequest(`${payment.order.id}/status`, payment.key)
+      if (handlePaymentStatus(payment, status.status) === 'pending_payment') {
+        if (payment.result) {
+          await verifyPayment(payment, payment.result)
+          return
+        }
+        if (reopen) {
+          await openPayment(payment)
+          return
+        }
+        setPaymentMessage('Payment is still pending.')
+      }
+    } catch (error) {
+      setPaymentMessage(error.message)
+    }
+    setBusy(false)
   }
 
   return (
@@ -75,8 +159,28 @@ export default function Checkout({ lines, editCart }) {
 
       <div className="checkout__container checkout__body">
         <h1>Checkout</h1>
-        {hasItems ? (
-          <form className="checkout__layout" onSubmit={showConfirmation}>
+        {paidOrder ? (
+          <section className="checkout__card checkout__empty">
+            <h2>Order placed!</h2>
+            <p>Payment confirmed. Order reference {paidOrder}.</p>
+            <a href="/" className="checkout__button">Continue shopping</a>
+          </section>
+        ) : payment ? (
+          <section className="checkout__card checkout__empty">
+            <h2>{payment.order.status === 'payment_review' ? 'Payment received' : 'Your payment'}</h2>
+            <p>Order reference {payment.order.id}.</p>
+            {payment.order.status === 'payment_review' ? (
+              <p>Your payment was received and the store is reviewing stock for your order. Contact support with your order reference.</p>
+            ) : (
+              <>
+                {!payment.result && <button type="button" className="checkout__button" disabled={busy} onClick={() => resumePayment(true)}>Continue to Razorpay</button>}
+                <button type="button" className="checkout__edit" disabled={busy} onClick={() => resumePayment(false)}>Check payment status</button>
+              </>
+            )}
+            {paymentMessage && <p role="status">{paymentMessage}</p>}
+          </section>
+        ) : hasItems ? (
+          <form className="checkout__layout" onSubmit={startPayment}>
             <div className="checkout__details">
               <section className="checkout__card" aria-labelledby="checkout-contact">
                 <h2 id="checkout-contact">Contact details</h2>
@@ -120,7 +224,7 @@ export default function Checkout({ lines, editCart }) {
                 <h2 id="checkout-payment">Payment</h2>
                 <div className="checkout__payment">
                   <strong>Razorpay</strong>
-                  <p>Online payments will open in Razorpay once the integration is enabled.</p>
+                  <p>Complete your payment securely in Razorpay.</p>
                 </div>
               </section>
             </div>
@@ -141,7 +245,7 @@ export default function Checkout({ lines, editCart }) {
               </ul>
               <dl className="checkout__totals">
                 <div><dt>Items subtotal (incl. tax)</dt><dd>{rupees.format(subtotal)}</dd></div>
-                <div><dt>Shipping{quote ? ` to ${quote.area}` : ''}</dt><dd>{quote ? rupees.format(quote.fee) : 'Awaiting PIN'}</dd></div>
+                <div><dt>Shipping{quote ? ` (${quote.area})` : ''}</dt><dd>{quote ? (quote.fee === 0 ? 'Free' : rupees.format(quote.fee)) : 'Awaiting PIN'}</dd></div>
                 {quote && <div className="checkout__grand-total"><dt>Order total</dt><dd>{rupees.format(subtotal + quote.fee)}</dd></div>}
               </dl>
               <button type="button" className="checkout__edit checkout__shipping-edit" onClick={() => {
@@ -149,8 +253,9 @@ export default function Checkout({ lines, editCart }) {
                 setShippingMessage('')
                 shippingDialog.current.showModal()
               }}>{quote ? 'Change delivery PIN' : 'Enter delivery PIN'}</button>
-              <button type="button" className="checkout__button" disabled>Continue to Razorpay</button>
-              <button type="submit" className="checkout__preview">Preview order confirmation</button>
+              <button type="submit" className="checkout__button" disabled={!canPay || busy}>{busy ? 'Opening Razorpay…' : 'Continue to Razorpay'}</button>
+              {stockMessage && <p role="status">{stockMessage}</p>}
+              {paymentMessage && <p role="status">{paymentMessage}</p>}
             </aside>
           </form>
         ) : (
@@ -168,13 +273,12 @@ export default function Checkout({ lines, editCart }) {
           <input id="shipping-pin" value={pin} onChange={event => {
             setPin(event.target.value)
             setShippingMessage('')
-          }} inputMode="numeric" autoComplete="shipping postal-code" pattern="[1-9][0-9]{5}" maxLength={6} title="Enter a six-digit Indian PIN code." required autoFocus />
+          }} disabled={shippingBusy} inputMode="numeric" autoComplete="shipping postal-code" pattern="[1-9][0-9]{5}" maxLength={6} title="Enter a six-digit Indian PIN code." required autoFocus />
           {shippingMessage && <p role="status" className="checkout-shipping__message">{shippingMessage}</p>}
-          <button type="submit" className="checkout__button">Calculate shipping</button>
+          <button type="submit" className="checkout__button" disabled={shippingBusy}>{shippingBusy ? 'Checking shipping…' : 'Calculate shipping'}</button>
           <button type="button" className="checkout__edit" onClick={() => shippingDialog.current.close()}>Not now</button>
         </form>
       </dialog>
-      <ConfirmationPreview dialogRef={preview} />
     </main>
   )
 }

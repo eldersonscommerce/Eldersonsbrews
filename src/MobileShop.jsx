@@ -74,7 +74,6 @@ export function ProductTitle({ name, className }) {
   return (
     <header className={`product__intro ${className}`}>
       <h2>
-        <span className="product__heading-brand">Eldersons™</span>
         <span className="product__heading-name">{name}</span>
       </h2>
     </header>

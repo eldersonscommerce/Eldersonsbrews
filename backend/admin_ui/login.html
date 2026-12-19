@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin sign-in | Eldersons™ Brews</title>
+  <link rel="stylesheet" href="/admin/login-assets/admin.css?v=6">
+  <script src="/admin/login-assets/login.js?v=3" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container brand">
+      <img src="/admin/login-assets/es-monogram.png" alt="" width="38" height="38">
+      <span>Eldersons™ Brews</span>
+    </div>
+  </header>
+  <main class="container login-main">
+    <form id="admin-login" class="login-card" method="post" action="/admin/login">
+      <h1>Admin sign-in</h1>
+      <label>Username <input name="username" autocomplete="username" maxlength="64" required autofocus></label>
+      <div class="password-field">
+        <label for="login-password">Password</label>
+        <div class="password-control"><input id="login-password" name="password" type="password" autocomplete="current-password" maxlength="1024" required></div>
+      </div>
+      <p id="login-error" role="alert" class="error" hidden></p>
+      <p id="login-status" role="status" hidden></p>
+      <button type="submit">Sign in</button>
+      <button type="button" id="open-login-credentials" class="secondary">Change admin details</button>
+    </form>
+  </main>
+  <dialog id="login-credentials-dialog" aria-labelledby="login-credentials-title">
+    <form id="login-credentials-form" method="post" action="/admin/login/credentials">
+      <h2 id="login-credentials-title">Change admin details</h2>
+      <label>Current username <input name="current_username" autocomplete="username" maxlength="64" required></label>
+      <div class="password-field">
+        <label for="current-admin-password">Current password</label>
+        <div class="password-control"><input id="current-admin-password" name="current_password" type="password" autocomplete="current-password" maxlength="1024" required></div>
+      </div>
+      <label>New username <input name="username" maxlength="64" required></label>
+      <div class="password-field">
+        <label for="new-admin-password">New password</label>
+        <div class="password-control"><input id="new-admin-password" name="new_password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></div>
+      </div>
+      <div class="password-field">
+        <label for="confirm-admin-password">Confirm new password</label>
+        <div class="password-control"><input id="confirm-admin-password" name="confirm_password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></div>
+      </div>
+      <p id="login-credentials-error" class="error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" id="cancel-login-credentials" class="secondary">Cancel</button>
+        <button type="submit">Save admin details</button>
+      </div>
+    </form>
+  </dialog>
+  <template id="password-toggle-template">
+    <button type="button" class="password-toggle">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/>
+        <circle cx="12" cy="12" r="2.5"/>
+        <path class="password-eye-slash" d="m3 3 18 18"/>
+      </svg>
+    </button>
+  </template>
+</body>
+</html>

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react'
 import Checkout from './Checkout'
 import { LandingPackPrices, MobileFlavours, ProductIngredients, ProductTitle } from './MobileShop'
+import { stockKey, useStoreStock } from './stock'
 
 // Configuration - Single source of truth for business data
 const CONFIG = {
@@ -54,6 +55,13 @@ function whatsappUrl(message) {
 // Cart state management
 const CartContext = React.createContext(null)
 const cartStorageKey = 'eldersons-cart'
+const orderBoxLimits = { 'pack-16': 2, 'pack-4': 6 }
+
+function boxesForPack(items, productId, packId) {
+  return items.reduce((total, item) => total + (
+    item.productId === productId && item.packId === packId ? item.quantity : 0
+  ), 0)
+}
 
 function getCartLines(items) {
   return items.flatMap(item => {
@@ -79,6 +87,15 @@ function loadCart() {
 function CartProvider({ children, openCheckout }) {
   const [items, setItems] = useState(loadCart)
   const [isOpen, setIsOpen] = useState(false)
+  const { counts, status } = useStoreStock()
+  const stockForPack = (productId, packId) => counts ? counts.get(stockKey(productId, packId)) ?? 0 : null
+  const cartQuantity = (productId, packId) => boxesForPack(items, productId, packId)
+  const boxLimitReached = (productId, packId) => cartQuantity(productId, packId) >= orderBoxLimits[packId]
+  const cartLimitExceeded = items.some(({ productId, packId }) => cartQuantity(productId, packId) > orderBoxLimits[packId])
+  const stockMessage = status === 'loading' ? 'Checking stock…' : 'Stock temporarily unavailable'
+  const cartIssue = cartLimitExceeded ? 'For each flavor, you can buy up to 2 boxes of 16 and 6 boxes of 4 per order.' : items.length === 0 ? '' : !counts ? stockMessage : items.some(
+    item => item.quantity > stockForPack(item.productId, item.packId)
+  ) ? 'Some boxes in your cart are out of stock or exceed available stock.' : ''
 
   useEffect(() => {
     try {
@@ -89,24 +106,33 @@ function CartProvider({ children, openCheckout }) {
   }, [items])
 
   const addItem = (productId, packId, quantity = 1, showCart = true) => {
+    const available = stockForPack(productId, packId)
+    if (available === null || cartQuantity(productId, packId) + quantity > available
+      || cartQuantity(productId, packId) + quantity > orderBoxLimits[packId]) return false
     setItems(prev => {
       const existing = prev.find(i => i.productId === productId && i.packId === packId)
+      const nextQuantity = boxesForPack(prev, productId, packId) + quantity
+      if (nextQuantity > available || nextQuantity > orderBoxLimits[packId]) return prev
       if (existing) {
         return prev.map(i => i === existing ? { ...i, quantity: i.quantity + quantity } : i)
       }
       return [...prev, { productId, packId, quantity }]
     })
     if (showCart) setIsOpen(true)
+    return true
   }
 
   const checkout = () => {
+    if (cartIssue) {
+      setIsOpen(true)
+      return
+    }
     setIsOpen(false)
     openCheckout()
   }
 
   const buyNow = (productId, packId) => {
-    addItem(productId, packId, 1, false)
-    checkout()
+    if (addItem(productId, packId, 1, false)) checkout()
   }
 
   const removeItem = (productId, packId) => {
@@ -118,15 +144,29 @@ function CartProvider({ children, openCheckout }) {
       removeItem(productId, packId)
       return
     }
-    setItems(prev => prev.map(i =>
-      i.productId === productId && i.packId === packId ? { ...i, quantity } : i
-    ))
+    setItems(prev => prev.map(item => {
+      if (item.productId !== productId || item.packId !== packId) return item
+      const increase = quantity - item.quantity
+      if (increase > 0 && (quantity > (stockForPack(productId, packId) ?? 0)
+        || boxesForPack(prev, productId, packId) + increase > orderBoxLimits[packId])) return item
+      return { ...item, quantity }
+    }))
   }
 
   const totalItems = items.reduce((sum, i) => sum + i.quantity, 0)
+  const completePurchase = purchased => {
+    const quantities = new Map(purchased.map(item => [stockKey(item.productId, item.packId), item.quantity]))
+    setItems(previous => previous.flatMap(item => {
+      const quantity = item.quantity - (quantities.get(stockKey(item.productId, item.packId)) ?? 0)
+      return quantity > 0 ? [{ ...item, quantity }] : []
+    }))
+  }
 
   return (
-    <CartContext.Provider value={{ items, isOpen, setIsOpen, addItem, removeItem, updateQuantity, totalItems, checkout, buyNow }}>
+    <CartContext.Provider value={{
+      items, isOpen, setIsOpen, addItem, removeItem, updateQuantity, totalItems, checkout, buyNow,
+      stockForPack, cartQuantity, stockMessage, cartIssue, boxLimitReached, completePurchase,
+    }}>
       {children}
     </CartContext.Provider>
   )
@@ -136,6 +176,19 @@ function useCart() {
   const context = React.useContext(CartContext)
   if (!context) throw new Error('useCart must be used within CartProvider')
   return context
+}
+
+function usePackPurchase(product, preferredPack) {
+  const { stockForPack, cartQuantity, stockMessage, boxLimitReached } = useCart()
+  const selectedPack = stockForPack(product.id, preferredPack) === 0
+    ? product.packs.find(pack => stockForPack(product.id, pack.id) > 0)?.id ?? preferredPack
+    : preferredPack
+  const available = stockForPack(product.id, selectedPack)
+  const unavailable = available === null ? stockMessage
+    : available === 0 ? 'Out of stock'
+      : boxLimitReached(product.id, selectedPack) ? `Max ${orderBoxLimits[selectedPack]} boxes per order`
+        : available <= cartQuantity(product.id, selectedPack) ? 'Stock limit in cart' : ''
+  return { selectedPack, unavailable, isSoldOut: packId => stockForPack(product.id, packId) === 0 }
 }
 
 // Navigation Component
@@ -226,13 +279,14 @@ function Navigation() {
 function DesktopLandingPurchase({ product, centered = false }) {
   const { buyNow } = useCart()
   const [packsByProduct, setPacksByProduct] = useState({})
-  const selectedPack = packsByProduct[product.id] ?? product.defaultPack
+  const { selectedPack, unavailable, isSoldOut } = usePackPurchase(product, packsByProduct[product.id] ?? product.defaultPack)
   const [smallPack, largePack] = product.packs
 
   function renderPack(pack) {
     return (
-      <button type="button" className="hero__pack-choice" aria-pressed={selectedPack === pack.id} onClick={() => setPacksByProduct(packs => ({ ...packs, [product.id]: pack.id }))}>
+      <button type="button" className="hero__pack-choice" disabled={isSoldOut(pack.id)} aria-pressed={selectedPack === pack.id} onClick={() => setPacksByProduct(packs => ({ ...packs, [product.id]: pack.id }))}>
         Box of {pack.size}
+        {isSoldOut(pack.id) && <small className="pack-stock-status">Out of stock</small>}
       </button>
     )
   }
@@ -244,10 +298,11 @@ function DesktopLandingPurchase({ product, centered = false }) {
       <button
         type="button"
         className="btn btn--secondary hero__buy-btn"
-        aria-label={`Buy ${product.name} now`}
+        aria-label={unavailable ? `${product.name}: ${unavailable}` : `Buy ${product.name} now`}
+        disabled={Boolean(unavailable)}
         onClick={() => buyNow(product.id, selectedPack)}
       >
-        Buy Now<span className="hero__buy-product"> {product.name}</span>
+        {unavailable || 'Buy Now'}<span className="hero__buy-product"> {product.name}</span>
       </button>
     </div>
   )
@@ -447,7 +502,8 @@ function ProductGallery({ product, images }) {
 
 function ProductPurchaseControls({ product, active = true, compactPacks = false }) {
   const { addItem, buyNow } = useCart()
-  const [selectedPack, setSelectedPack] = useState(product.defaultPack || product.packs[0]?.id || '')
+  const [preferredPack, setPreferredPack] = useState(product.defaultPack || product.packs[0]?.id || '')
+  const { selectedPack, unavailable, isSoldOut } = usePackPurchase(product, preferredPack)
   const labelId = React.useId()
 
   return (
@@ -461,16 +517,18 @@ function ProductPurchaseControls({ product, active = true, compactPacks = false 
               key={pack.id}
               className={`pack-option ${selectedPack === pack.id ? 'selected' : ''}`}
               aria-pressed={selectedPack === pack.id}
+              disabled={isSoldOut(pack.id)}
               tabIndex={active ? undefined : -1}
-              onClick={() => setSelectedPack(pack.id)}
+              onClick={() => setPreferredPack(pack.id)}
             >
               {compactPacks ? `Box of ${pack.size}` : `Box of ${pack.size}: Rs. ${pack.price}/- (incl tax)`}
+              {isSoldOut(pack.id) && <small className="pack-stock-status">Out of stock</small>}
             </button>
           ))}
         </div>
       </div>
       <div className="product__purchase-actions">
-        <button className="btn btn--primary btn--lg product__cart" tabIndex={active ? undefined : -1} onClick={() => addItem(product.id, selectedPack)}>
+        <button className="btn btn--primary btn--lg product__cart" disabled={Boolean(unavailable)} tabIndex={active ? undefined : -1} onClick={() => addItem(product.id, selectedPack)}>
           <svg
             width="20"
             height="20"
@@ -487,8 +545,8 @@ function ProductPurchaseControls({ product, active = true, compactPacks = false 
           </svg>
           Add to Cart
         </button>
-        <button className="btn btn--secondary btn--lg product__buy" tabIndex={active ? undefined : -1} onClick={() => buyNow(product.id, selectedPack)}>
-          Buy Now
+        <button className="btn btn--secondary btn--lg product__buy" disabled={Boolean(unavailable)} tabIndex={active ? undefined : -1} onClick={() => buyNow(product.id, selectedPack)}>
+          {unavailable || 'Buy Now'}
         </button>
       </div>
     </>
@@ -525,7 +583,7 @@ function GingerAleSection() {
             ['ginger', 'Raw ginger'],
             ['sugar', 'Organic cane sugar'],
             ['salt', 'Salt'],
-            ['acid', 'Edible acids'],
+            ['acid', 'Edible acids and preservatives'],
             ['extract', 'Dried ginger extract'],
           ]} />
           <ProductPurchaseControls product={product} />
@@ -563,7 +621,7 @@ function OrangeBoySection() {
             ['water', 'Carbonated water'],
             ['orange', 'Cold-pressed orange juice'],
             ['sugar', 'Organic cane sugar'],
-            ['acid', 'Edible acids'],
+            ['acid', 'Edible acids and preservatives'],
             ['zest', 'Orange zest'],
             ['extract', 'Orange zest extract'],
           ]} />
@@ -581,86 +639,6 @@ function OrangeBoySection() {
 // ============================================================================
 // LOCATE US SECTION
 // ============================================================================
-const STORES_STORAGE_KEY = 'eldersons_stores_v1'
-
-const DEFAULT_STORES = {
-  northGoa: [
-    {
-      id: 'ng-1',
-      name: 'Eldersons™ Flagship Pantry',
-      area: 'Panjim',
-      address: '18th June Road, Near Municipal Garden, Panjim, North Goa 403001',
-      timings: '10:00 AM – 9:30 PM',
-    },
-    {
-      id: 'ng-2',
-      name: 'Assagao Craft Corner',
-      area: 'Assagao',
-      address: 'Bairo Alto, Mapusa–Anjuna Road, Assagao, North Goa 403507',
-      timings: '9:30 AM – 10:00 PM',
-    },
-    {
-      id: 'ng-3',
-      name: 'Mapusa Fresh Mart',
-      area: 'Mapusa',
-      address: 'Shop 4, Municipal Market Complex, Mapusa, North Goa 403507',
-      timings: '9:00 AM – 9:00 PM',
-    },
-    {
-      id: 'ng-4',
-      name: 'Calangute Beach Provisions',
-      area: 'Calangute',
-      address: 'Holiday Street, Gauravaddo, Calangute, North Goa 403516',
-      timings: '10:00 AM – 11:00 PM',
-    },
-  ],
-  southGoa: [
-    {
-      id: 'sg-1',
-      name: 'Margao Heritage Grocers',
-      area: 'Margao',
-      address: 'Abade Faria Road, Comba, Margao, South Goa 403601',
-      timings: '9:00 AM – 9:00 PM',
-    },
-    {
-      id: 'sg-2',
-      name: 'Vasco Harbour Beverages',
-      area: 'Vasco da Gama',
-      address: 'Swatantra Path, Near Pilot Point, Vasco, South Goa 403802',
-      timings: '10:00 AM – 9:30 PM',
-    },
-    {
-      id: 'sg-3',
-      name: 'Colva Coast General Store',
-      area: 'Colva',
-      address: 'Colva Beach Road, 4th Ward, Colva, South Goa 403708',
-      timings: '9:30 AM – 10:30 PM',
-    },
-    {
-      id: 'sg-4',
-      name: 'Palolem Sun & Soda',
-      area: 'Canacona',
-      address: 'Palolem Beach Road, Canacona, South Goa 403702',
-      timings: '10:00 AM – 10:30 PM',
-    },
-  ],
-}
-
-function loadStores() {
-  try {
-    const raw = localStorage.getItem(STORES_STORAGE_KEY)
-    if (raw) {
-      const parsed = JSON.parse(raw)
-      if (parsed && Array.isArray(parsed.northGoa) && Array.isArray(parsed.southGoa)) {
-        return parsed
-      }
-    }
-  } catch {
-    // fallback to defaults
-  }
-  return DEFAULT_STORES
-}
-
 const goaRegions = {
   all: 'All Goa',
   northGoa: 'North Goa',
@@ -668,13 +646,37 @@ const goaRegions = {
 }
 
 function LocateUsSection() {
-  const [stores] = useState(loadStores)
+  const [stores, setStores] = useState([])
+  const [storeStatus, setStoreStatus] = useState('loading')
   const [region, setRegion] = useState('all')
   const mapRegion = goaRegions[region]
-  const visibleStores = React.useMemo(
-    () => region === 'all' ? [...stores.northGoa, ...stores.southGoa] : stores[region],
-    [region, stores]
-  )
+  const visibleStores = region === 'all' ? stores : stores.filter(store => store.region === region)
+
+  useEffect(() => {
+    let controller
+    async function refreshStores() {
+      controller?.abort()
+      controller = new AbortController()
+      const { signal } = controller
+      try {
+        const response = await fetch('/api/locations', { signal })
+        if (!response.ok) throw new Error('Store list unavailable')
+        const locations = await response.json()
+        if (!Array.isArray(locations)) throw new Error('Invalid store list')
+        if (signal.aborted) return
+        setStores(locations)
+        setStoreStatus('ready')
+      } catch {
+        if (!signal.aborted) setStoreStatus('error')
+      }
+    }
+    refreshStores()
+    window.addEventListener('focus', refreshStores)
+    return () => {
+      controller?.abort()
+      window.removeEventListener('focus', refreshStores)
+    }
+  }, [])
   return (
     <section id="locate-us" className="locate-us" aria-labelledby="locate-us-heading">
       <div className="locate-us__inner container">
@@ -698,17 +700,19 @@ function LocateUsSection() {
                 </button>
               ))}
             </div>
-            {visibleStores.length === 0 && <p>No stores listed in this region yet.</p>}
+            {storeStatus === 'loading' && <p role="status">Loading store locations…</p>}
+            {storeStatus === 'error' && <p role="status">Store locations are temporarily unavailable.</p>}
+            {storeStatus === 'ready' && visibleStores.length === 0 && <p>No stores listed in this region yet.</p>}
             <ul className="locate-us__store-list" aria-label="Store directions">
               {visibleStores.map(store => (
                 <li key={store.id}>
                   <a
-                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(store.address || `${store.area}, Goa`)}`}
+                    href={store.hyperlink}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label={`Find ${store.name} on Google Maps`}
+                    aria-label={`Open location for ${store.name}`}
                   >
-                    <span><strong>{store.name}</strong><small>{store.area}</small></span>
+                    <span><strong>{store.name}</strong><small>{store.area || goaRegions[store.region]}</small></span>
                     <span aria-hidden="true">↗</span>
                   </a>
                 </li>
@@ -974,7 +978,7 @@ function FooterSection() {
 
 // Cart Drawer Component
 function CartDrawer() {
-  const { items, isOpen, setIsOpen, removeItem, updateQuantity, checkout } = useCart()
+  const { items, isOpen, setIsOpen, removeItem, updateQuantity, checkout, stockForPack, cartIssue, boxLimitReached } = useCart()
 
   if (!isOpen) return null
 
@@ -997,17 +1001,21 @@ function CartDrawer() {
             <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
               {lines.map(item => {
                 const { product, pack } = item
+                const available = stockForPack(item.productId, item.packId)
                 return (
                   <li key={`${item.productId}-${item.packId}`} style={{ display: 'flex', gap: 'var(--space-4)', alignItems: 'center' }}>
                     <img src={item.productId === 'ginger-ale' ? '/ginger-ale-bottle.png' : '/orange-boy-bottle.png'} alt="" style={{ width: 60, height: 'auto', borderRadius: 'var(--btn-radius)' }} />
                     <div style={{ flex: 1 }}>
                       <div style={{ fontWeight: 'var(--weight-bold)', fontSize: 'var(--fs-sm)' }}>{product?.name} — Box of {pack?.size}</div>
                       <div style={{ fontSize: 'var(--fs-sm)', color: '#666' }}>₹{pack?.price || 0} each</div>
+                      {available === 0 && <small className="pack-stock-status">Out of stock</small>}
+                      {available > 0 && item.quantity > available && <small className="pack-stock-status">Only {available} available</small>}
+                      {boxLimitReached(item.productId, item.packId) && <small className="pack-stock-status">Max {orderBoxLimits[item.packId]} boxes per order</small>}
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
                       <button onClick={() => updateQuantity(item.productId, item.packId, item.quantity - 1)} aria-label="Decrease quantity" style={{ width: 32, height: 32, border: '1px solid #ddd', borderRadius: 'var(--btn-radius)', background: 'white', cursor: 'pointer' }}>−</button>
                       <span style={{ minWidth: 32, textAlign: 'center' }}>{item.quantity}</span>
-                      <button onClick={() => updateQuantity(item.productId, item.packId, item.quantity + 1)} aria-label="Increase quantity" style={{ width: 32, height: 32, border: '1px solid #ddd', borderRadius: 'var(--btn-radius)', background: 'white', cursor: 'pointer' }}>+</button>
+                      <button disabled={available === null || item.quantity >= available || boxLimitReached(item.productId, item.packId)} onClick={() => updateQuantity(item.productId, item.packId, item.quantity + 1)} aria-label="Increase quantity" style={{ width: 32, height: 32, border: '1px solid #ddd', borderRadius: 'var(--btn-radius)', background: 'white', cursor: 'pointer' }}>+</button>
                       <button onClick={() => removeItem(item.productId, item.packId)} aria-label="Remove item" style={{ width: 32, height: 32, border: 'none', background: 'none', cursor: 'pointer', color: '#999' }}>×</button>
                     </div>
                   </li>
@@ -1023,7 +1031,8 @@ function CartDrawer() {
               <span>Subtotal</span>
               <span>₹{subtotal}</span>
             </div>
-            <button className="btn btn--primary btn--lg" style={{ width: '100%' }} onClick={checkout}>
+            {cartIssue && <p role="status">{cartIssue}</p>}
+            <button className="btn btn--primary btn--lg" disabled={Boolean(cartIssue)} style={{ width: '100%' }} onClick={checkout}>
               {window.location.pathname === '/checkout' ? 'Return to checkout' : 'Proceed to checkout'}
             </button>
             <button className="btn btn--outline" style={{ width: '100%' }} onClick={() => setIsOpen(false)}>
@@ -1038,8 +1047,8 @@ function CartDrawer() {
 
 // Main App Component
 function CheckoutPage() {
-  const { items, setIsOpen } = useCart()
-  return <Checkout lines={getCartLines(items)} editCart={() => setIsOpen(true)} />
+  const { items, setIsOpen, cartIssue, completePurchase } = useCart()
+  return <Checkout lines={getCartLines(items)} editCart={() => setIsOpen(true)} stockMessage={cartIssue} onPaid={completePurchase} />
 }
 
 function App() {

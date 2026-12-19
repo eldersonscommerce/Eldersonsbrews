@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin | Eldersons™ Brews</title>
+  <link rel="stylesheet" href="/admin/assets/admin.css?v=5">
+  <script src="/admin/assets/admin.js?v=4" defer></script>
+  <script src="/admin/assets/locations.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container brand">
+      <img src="/admin/assets/es-monogram.png" alt="" width="38" height="38">
+      <span>Eldersons™ Brews</span>
+      <button id="admin-logout" type="button" class="secondary">Sign out</button>
+    </div>
+  </header>
+  <main class="container">
+    <h1>Admin dashboard</h1>
+    <p id="dashboard-error" class="error" role="alert" hidden></p>
+
+    <section class="overview" id="overview" aria-label="Box totals by flavor">
+      <p>Loading box totals…</p>
+    </section>
+    <template id="flavor-total">
+      <article class="total">
+        <h2></h2>
+        <table>
+          <thead><tr><th scope="col">Pack</th><th scope="col" class="number">Boxes sold</th><th scope="col" class="number">In stock</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <p class="unassigned-stock" hidden></p>
+      </article>
+    </template>
+
+    <section aria-labelledby="inventory-heading">
+      <div class="section-heading">
+        <h2 id="inventory-heading">Inventory</h2>
+        <button id="open-stock" type="button" disabled>Add stock</button>
+      </div>
+      <div class="table-wrap">
+        <table class="inventory-table responsive-table">
+          <colgroup><col><col><col class="inventory-number"><col class="inventory-number"><col class="inventory-actions"></colgroup>
+          <thead><tr><th scope="col">Flavor</th><th scope="col">Pack</th><th scope="col" class="number">Boxes sold</th><th scope="col" class="number">Boxes in stock</th><th scope="col">Actions</th></tr></thead>
+          <tbody id="inventory"><tr><td colspan="5">Loading inventory…</td></tr></tbody>
+        </table>
+      </div>
+      <p id="stock-status" role="status"></p>
+      <p id="stock-adjustment-error" class="error" role="alert" hidden></p>
+    </section>
+
+    <section aria-labelledby="orders-heading">
+      <div class="section-heading">
+        <h2 id="orders-heading">Orders <span id="order-count"></span></h2>
+      </div>
+      <p id="delivery-status" role="status" hidden></p>
+      <p id="delivery-error" class="error" role="alert" hidden></p>
+      <div class="table-wrap">
+        <table class="orders responsive-table">
+          <colgroup>
+            <col class="order-reference"><col class="order-customer"><col class="order-phone">
+            <col class="order-location"><col class="order-address"><col class="order-products">
+            <col class="order-payment"><col class="order-delivery">
+          </colgroup>
+          <thead><tr><th scope="col">Order</th><th scope="col">Customer</th><th scope="col">Phone</th><th scope="col">Delivery location</th><th scope="col">Address</th><th scope="col">Products</th><th scope="col">Payment</th><th scope="col">Delivery</th></tr></thead>
+          <tbody id="orders"><tr><td colspan="8">Loading orders…</td></tr></tbody>
+        </table>
+      </div>
+      <nav id="pagination" aria-label="Order pages" hidden>
+        <button id="previous" type="button" class="secondary">Previous</button>
+        <span id="page-label"></span>
+        <button id="next" type="button" class="secondary">Next</button>
+      </nav>
+    </section>
+
+    <section aria-labelledby="locations-heading">
+      <div class="section-heading">
+        <h2 id="locations-heading">Store locations</h2>
+        <button id="open-location" type="button" disabled>Add location</button>
+      </div>
+      <ul id="location-list" class="location-list" aria-label="Store locations"></ul>
+      <p id="location-status" role="status">Loading store locations…</p>
+      <p id="location-error" class="error" role="alert" hidden></p>
+    </section>
+  </main>
+
+  <dialog id="stock-dialog" aria-labelledby="stock-heading">
+    <form id="stock-form">
+      <h2 id="stock-heading">Add stock</h2>
+      <label>Flavor <select name="product" id="stock-product" required></select></label>
+      <label>Box size <select name="pack" id="stock-pack" required></select></label>
+      <label>Number of boxes <input name="boxes" type="number" inputmode="numeric" min="1" required></label>
+      <p id="stock-error" class="error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button id="cancel-stock" type="button" class="secondary">Cancel</button>
+        <button id="save-stock" type="submit">Add stock</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="edit-stock-dialog" aria-labelledby="edit-stock-heading">
+    <form id="edit-stock-form">
+      <h2 id="edit-stock-heading">Edit stock</h2>
+      <p id="edit-stock-pack"></p>
+      <label>Boxes in stock <input name="boxes" type="number" inputmode="numeric" min="0" max="1000000000" required></label>
+      <p id="edit-stock-error" class="error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button id="cancel-edit-stock" type="button" class="secondary">Cancel</button>
+        <button type="submit">Save stock</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="location-dialog" aria-labelledby="location-heading">
+    <form id="location-form">
+      <h2 id="location-heading">Add location</h2>
+      <label>Name <input name="name" maxlength="160" required></label>
+      <label>Hyperlink <input name="hyperlink" type="url" maxlength="2083" placeholder="https://" required></label>
+      <label>Region
+        <select name="region" required>
+          <option value="northGoa">North Goa</option>
+          <option value="southGoa">South Goa</option>
+        </select>
+      </label>
+      <p id="location-form-error" class="error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button id="cancel-location" type="button" class="secondary">Cancel</button>
+        <button type="submit">Save location</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

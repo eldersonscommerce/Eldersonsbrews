@@ -447,6 +447,19 @@ h1, h2, h3, h4, h5, h6 {
   display: none;
 }
 
+.pack-stock-status {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+:is(.hero__pack-choice, .pack-option, .hero__buy-btn, .product__purchase-actions .btn, .cart-drawer button, .checkout__preview):disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+  transform: none;
+}
+
 .hero__pack-choice,
 .hero__purchase--centered {
   display: none;
@@ -460,6 +473,7 @@ h1, h2, h3, h4, h5, h6 {
   --hero-wordmark-color: #212322; /* Pantone 419 C web equivalent */
   position: relative;
   z-index: 14;
+  width: clamp(17rem, 26.4vw, 380px);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -469,14 +483,22 @@ h1, h2, h3, h4, h5, h6 {
 .hero__logo-main {
   position: relative;
   z-index: 1;
-  width: 380px;
+  width: 100%;
   aspect-ratio: 1474 / 1067;
   background-color: var(--hero-wordmark-color);
   mask: url('/logo-yellow-text.png') center / contain no-repeat;
 }
 
 .hero__tagline {
-  width: 100%;
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+  margin: 0;
+  color: var(--hero-wordmark-color);
+  font-family: "Archivo Black", var(--font-display);
+  font-size: clamp(1.25rem, 2vw, 1.75rem);
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: -0.045em;
   text-align: center;
 }
 
@@ -526,6 +548,10 @@ h1, h2, h3, h4, h5, h6 {
 
   .hero__logo-stack {
     pointer-events: none;
+  }
+
+  .hero__tagline {
+    margin-block-start: -0.65rem;
   }
 
   .hero__bottles-stage {
@@ -994,7 +1020,6 @@ h1, h2, h3, h4, h5, h6 {
   line-height: 1.2;
 }
 
-.hero__tagline,
 .product__copy {
   font-family: var(--font-body);
   font-size: var(--fs-base);
@@ -1002,10 +1027,6 @@ h1, h2, h3, h4, h5, h6 {
   line-height: 1.6;
   color: #111111;
   margin: 0;
-}
-
-.hero__tagline {
-  font-size: calc(var(--fs-base) * 1.15);
 }
 
 .product__bullets {
@@ -1777,6 +1798,11 @@ h1, h2, h3, h4, h5, h6 {
 
 .cart-drawer--open {
   right: 0;
+}
+
+.cart-drawer .btn--primary,
+.cart-drawer .btn--primary:hover {
+  box-shadow: none;
 }
 
 .cart-drawer__overlay {

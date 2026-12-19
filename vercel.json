@@ -3,6 +3,14 @@
   "framework": "vite",
   "rewrites": [
     {
+      "source": "/admin",
+      "destination": "https://eldersonsbrews.onrender.com/admin"
+    },
+    {
+      "source": "/admin/:path*",
+      "destination": "https://eldersonsbrews.onrender.com/admin/:path*"
+    },
+    {
       "source": "/api/:path*",
       "destination": "https://eldersonsbrews.onrender.com/api/:path*"
     },

@@ -1,6 +1,7 @@
 import hashlib
 import hmac
 import json
+import logging
 import os
 from base64 import b64encode
 from typing import Annotated
@@ -14,9 +15,11 @@ from pydantic import BaseModel, StringConstraints
 from starlette.concurrency import run_in_threadpool
 
 from db import database
+from order_notifications import send_order_notification
 from stock import pack_inventory
 
 router = APIRouter(prefix="/api/payments/razorpay")
+logger = logging.getLogger(__name__)
 
 
 def credentials():
@@ -164,5 +167,11 @@ async def webhook(request: Request, x_razorpay_signature: Annotated[str, Header(
         raise HTTPException(400, "Webhook signature is invalid.")
     event = json.loads(raw)
     if event.get("event") == "payment.captured":
-        await run_in_threadpool(record_capture, event["payload"]["payment"]["entity"])
+        order = await run_in_threadpool(record_capture, event["payload"]["payment"]["entity"])
+        if order and order["status"] == "paid":
+            try:
+                await run_in_threadpool(send_order_notification, order["id"])
+            except (URLError, OSError) as error:
+                logger.warning("Order notification failed for %s (%s)", order["id"], type(error).__name__)
+                raise HTTPException(503, "Order notification temporarily unavailable.") from None
     return {"ok": True}

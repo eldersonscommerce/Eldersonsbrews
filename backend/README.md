@@ -73,6 +73,10 @@ Use the dropdown in the **Delivery** column to set a paid order to **In process*
 
 Apply migrations, then set `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` in the backend’s Git-ignored `.env` and restart the API. Start with Razorpay Test Mode and a separate Neon test branch so test orders use test inventory. Set `RAZORPAY_ALLOW_LIVE=true` only when switching to the approved live keys. Configure automatic capture in Razorpay. [Razorpay Standard Checkout](https://razorpay.com/docs/payments/payment-gateway/web-integration/standard/integration-steps/)
 
+### Order email notifications
+
+Run `python migrate.py` against the backend database before enabling notifications. In Render, set `RESEND_API_KEY` to a Resend sending key and `ORDER_EMAIL_FROM` to an address on a verified Resend domain. The live Razorpay `payment.captured` webhook sends each paid order summary to `eldersonscommerce@gmail.com`. Test Mode orders are skipped. [Resend Email API](https://resend.com/features/email-api)
+
 Set a distinct `RAZORPAY_WEBHOOK_SECRET` and register a public HTTPS webhook at `/api/payments/razorpay/webhook` for `payment.captured`. Copy the same webhook secret to Razorpay and the backend. Route `/api/payments/razorpay/*` to Python from the storefront origin. Vite already proxies it locally. [Razorpay webhook validation](https://razorpay.com/docs/webhooks/validate-test/)
 
 Captured payments with matching amounts are recorded in Neon. If stock runs out while a payment is open, the captured order appears as **Captured · stock review** for manual resolution in Razorpay. Stock is not reserved while the customer pays. Refunds issued in Razorpay require manual reconciliation.

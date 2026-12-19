@@ -7,7 +7,7 @@ import { stockKey, useStoreStock } from './stock'
 const CONFIG = {
   phone: import.meta.env.VITE_ELDERSONS_PHONE,
   whatsapp: import.meta.env.VITE_ELDERSONS_WHATSAPP?.replace(/[^0-9]/g, ''),
-  email: import.meta.env.VITE_ELDERSONS_EMAIL || 'hello@eldersonsbrews.com',
+  email: 'eldersonsbrews@gmail.com',
   // Social URLs
   social: {
     instagram: 'https://instagram.com/eldersonsbrews',

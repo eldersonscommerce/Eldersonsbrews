@@ -310,6 +310,7 @@ function DesktopLandingPurchase({ product, centered = false }) {
 }
 
 function Hero() {
+  const { stockForPack } = useCart()
   const products = [CONFIG.products.gingerAle, CONFIG.products.orangeBoy]
   const [desktopProduct, setDesktopProduct] = useState(CONFIG.products.gingerAle)
   const heroPhotos = {
@@ -336,14 +337,14 @@ function Hero() {
                     Eldersons<sup>™</sup> {product.id === 'orange-boy' ? 'Orange boy' : product.name}
                   </button>
                 </h2>
-                <LandingPackPrices packs={product.packs} />
+                <LandingPackPrices product={product} stockForPack={stockForPack} />
               </div>
               <DesktopLandingPurchase product={product} />
             </div>
         ))}
         <DesktopLandingPurchase product={desktopProduct} centered />
       </div>
-      <MobileFlavours products={products} photos={heroPhotos} PurchaseControls={ProductPurchaseControls} />
+      <MobileFlavours products={products} photos={heroPhotos} PurchaseControls={ProductPurchaseControls} stockForPack={stockForPack} />
     </section>
   )
 }

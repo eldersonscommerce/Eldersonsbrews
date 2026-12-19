@@ -524,6 +524,18 @@ h1, h2, h3, h4, h5, h6 {
   font-size: 0.75rem;
 }
 
+.hero__sold-out {
+  display: inline-block;
+  margin-inline-start: 0.35rem;
+  padding-inline: 0.4rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  color: var(--pantone-ink);
+  font-size: 0.68rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
 .hero__bestseller-star {
   margin-inline: 0.3rem;
   color: var(--hero-flavour);

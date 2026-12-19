@@ -1,12 +1,14 @@
 import React, { useRef, useState } from 'react'
 
-export function LandingPackPrices({ packs }) {
+export function LandingPackPrices({ product, stockForPack }) {
   return (
     <div className="hero__pack-prices">
-      {packs.map(pack => (
+      {product.packs.map(pack => (
         <p className="hero__pack-price" key={pack.id}>
           Box of {pack.size} · <strong>₹{pack.price.toLocaleString('en-IN')}</strong> <small>incl. tax</small>
-          {pack.size === 4 && (
+          {stockForPack(product.id, pack.id) === 0 ? (
+            <span className="hero__sold-out">Out of stock</span>
+          ) : pack.size === 4 && (
             <>
               <span className="hero__bestseller-star" aria-hidden="true">★</span>
               <span className="hero__bestseller-badge">Bestseller</span>
@@ -18,7 +20,7 @@ export function LandingPackPrices({ packs }) {
   )
 }
 
-export function MobileFlavours({ products, photos, PurchaseControls }) {
+export function MobileFlavours({ products, photos, PurchaseControls, stockForPack }) {
   const track = useRef(null)
   const [active, setActive] = useState(0)
 
@@ -52,7 +54,7 @@ export function MobileFlavours({ products, photos, PurchaseControls }) {
               loading="lazy"
             />
             <h2 className="mobile-flavours__title">Eldersons<sup>™</sup> {product.name}</h2>
-            <LandingPackPrices packs={product.packs} />
+            <LandingPackPrices product={product} stockForPack={stockForPack} />
             <PurchaseControls product={product} active={index === active} compactPacks />
           </article>
         ))}

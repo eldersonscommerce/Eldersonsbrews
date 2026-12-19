@@ -20,15 +20,15 @@ export function LandingPackPrices({ product, stockForPack }) {
   )
 }
 
-export function LandingBuyLink({ product, active = true }) {
+export function LandingBuyLink({ product, active = true, className = 'btn btn--secondary hero__buy-btn' }) {
   return (
-    <a href={`#${product.id}`} className="btn btn--secondary hero__buy-btn" tabIndex={active ? undefined : -1} aria-label={`Buy Now: ${product.name}`}>
+    <a href={`#${product.id}`} className={className} tabIndex={active ? undefined : -1} aria-label={`Buy Now: ${product.name}`}>
       Buy Now<span className="hero__buy-product"> {product.name}</span>
     </a>
   )
 }
 
-export function MobileFlavours({ products, photos, stockForPack }) {
+export function MobileFlavours({ products, photos, stockForPack, PurchaseControls }) {
   const track = useRef(null)
   const [active, setActive] = useState(0)
 
@@ -63,7 +63,7 @@ export function MobileFlavours({ products, photos, stockForPack }) {
             />
             <h2 className="mobile-flavours__title">Eldersons<sup>™</sup> {product.name}</h2>
             <LandingPackPrices product={product} stockForPack={stockForPack} />
-            <LandingBuyLink product={product} active={index === active} />
+            <PurchaseControls product={product} active={index === active} preview />
           </article>
         ))}
       </div>

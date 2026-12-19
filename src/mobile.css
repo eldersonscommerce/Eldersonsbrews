@@ -331,7 +331,7 @@
   }
 
   .mobile-flavours__slide .hero__preview-actions {
-    justify-content: flex-end;
+    justify-content: center;
   }
 
   .mobile-flavours__slide .hero__preview-actions .btn {

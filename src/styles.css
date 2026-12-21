@@ -1002,13 +1002,13 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 /* --- Ginger Ale / Orange Boy text styles --- */
-.product--orange-boy :is(.product__label, .product__copy, .product__bullets) {
+.product :is(.product__label, .product__copy, .product__bullets) {
   align-self: center;
   width: 100%;
   text-align: center;
 }
 
-.product--orange-boy .product__bullets {
+.product .product__bullets {
   padding-left: 0;
   list-style-position: inside;
 }

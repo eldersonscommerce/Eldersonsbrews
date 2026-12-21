@@ -39,6 +39,16 @@
   height: auto;
 }
 
+.founders__content,
+.product--ginger-ale .product__content-wrapper,
+.product--ginger-ale .ingredients {
+  text-align: center;
+}
+
+.product--ginger-ale .ingredients li {
+  justify-content: center;
+}
+
 .founders__content h2 {
   margin: 0 0 1.25rem;
   color: var(--pantone-yellow);

@@ -128,9 +128,6 @@
     background: var(--color-white);
     border-bottom: 1px solid var(--pantone-cream);
     box-shadow: none;
-    transform: none;
-    opacity: 1;
-    pointer-events: auto;
   }
 
   .nav__mobile-toggle {
@@ -229,7 +226,7 @@
   .hero {
     min-height: auto;
     gap: 0.65rem;
-    padding: 4.1rem 0 1.75rem;
+    padding: 0.6rem 0 1.75rem;
     background: var(--color-white);
   }
 

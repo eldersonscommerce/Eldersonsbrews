@@ -203,20 +203,27 @@ function usePackPurchase(product) {
 
 // Navigation Component
 function Navigation() {
-  const [scrolled, setScrolled] = useState(false)
   const [visible, setVisible] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const menuButton = useRef(null)
   const { totalItems, setIsOpen } = useCart()
 
   useEffect(() => {
-    const handleScroll = () => {
-      const scrollY = window.scrollY
-      setScrolled(scrollY > 20)
-      setVisible(scrollY > 100)
+    const hero = document.getElementById('hero')
+    const updateVisibility = () => {
+      const { top, height } = hero.getBoundingClientRect()
+      const show = top + height / 2 <= 0
+      setVisible(show)
+      if (!show) setMenuOpen(false)
     }
-    window.addEventListener('scroll', handleScroll, { passive: true })
-    return () => window.removeEventListener('scroll', handleScroll)
+    updateVisibility()
+    const observer = new ResizeObserver(updateVisibility)
+    observer.observe(hero)
+    window.addEventListener('scroll', updateVisibility, { passive: true })
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('scroll', updateVisibility)
+    }
   }, [])
 
   const scrollToSection = (id) => {
@@ -230,7 +237,8 @@ function Navigation() {
 
   return (
     <nav
-      className={`nav ${scrolled ? 'nav--scrolled' : ''} ${visible ? 'nav--visible' : ''}`}
+      className={visible ? 'nav nav--scrolled nav--visible' : 'nav'}
+      inert={visible ? undefined : ''}
       role="navigation"
       aria-label="Main navigation"
       onKeyDown={event => {

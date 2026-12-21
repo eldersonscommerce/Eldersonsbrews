@@ -28,7 +28,7 @@
 
 .founders__inner {
   display: grid;
-  grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
   gap: clamp(1.5rem, 5vw, 5rem);
 }
@@ -37,7 +37,6 @@
   display: block;
   width: 100%;
   height: auto;
-  mask-image: linear-gradient(to right, black 86%, transparent);
 }
 
 .founders__content h2 {
@@ -58,19 +57,7 @@
 
 @media (min-width: 769px) {
   .founders {
-    --founders-padding: clamp(1rem, 4svh, 2.5rem);
-    --founders-content-height: calc(100svh - var(--nav-height-scrolled) - 2 * var(--founders-padding));
-    padding-block: var(--founders-padding);
-  }
-
-  .founders__inner {
-    min-height: var(--founders-content-height);
-  }
-
-  .founders__photo {
-    max-height: var(--founders-content-height);
-    object-fit: contain;
-    object-position: right center;
+    padding-block: clamp(1rem, 4svh, 2.5rem);
   }
 
   .founders__content h2 {
@@ -79,12 +66,6 @@
 
   .founders__content .about-us__text {
     font-size: clamp(1rem, min(2.1vw, 2.65svh), 2rem);
-  }
-}
-
-@media (max-width: 768px) {
-  .founders__inner {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -205,21 +186,21 @@
   gap: 0.5rem;
   min-height: 44px;
   padding: 0.5rem 0.8rem;
-  background: var(--pantone-cream);
-  color: var(--pantone-ink);
+  background: var(--pantone-blue);
+  color: white;
   font-size: 0.875rem;
   font-weight: 700;
   text-decoration: none;
 }
 
 .location__contact-item:hover {
-  background: var(--pantone-yellow);
+  background: var(--pantone-ink);
 }
 
 .location__contact-icon {
   width: 1.1rem;
   height: 1.1rem;
-  color: var(--pantone-blue);
+  color: inherit;
 }
 
 @media (max-width: 768px) {

@@ -860,6 +860,8 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .product__gallery-frame {
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
   position: relative;
   display: grid;
   place-items: center;
@@ -955,47 +957,6 @@ h1, h2, h3, h4, h5, h6 {
 .product__gallery-dots button[aria-current="true"]::after,
 .product__gallery-dots button:hover::after {
   background: currentColor;
-}
-
-.product__gallery-arrow {
-  position: absolute;
-  top: 50%;
-  translate: 0 -50%;
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  border: 1px solid currentColor;
-  border-radius: 50%;
-  background: var(--color-white);
-  color: var(--color-primary);
-  cursor: pointer;
-}
-
-.product__gallery-arrow:enabled:hover {
-  background: var(--color-primary);
-  color: var(--color-white);
-}
-
-.product__gallery-arrow--previous {
-  left: 8px;
-}
-
-.product__gallery-arrow--next {
-  right: 8px;
-}
-
-.product__gallery-arrow span {
-  width: 9px;
-  height: 9px;
-  border-top: 2px solid;
-  border-right: 2px solid;
-  transform: rotate(45deg);
-}
-
-.product__gallery-arrow--previous span {
-  transform: rotate(-135deg);
 }
 
 .product__content-wrapper {

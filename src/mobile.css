@@ -326,6 +326,40 @@
     font-size: 1.05rem;
   }
 
+  .mobile-flavours__slide .product__purchase-actions .product__buy {
+    border-color: var(--pantone-blue);
+    background: var(--pantone-blue);
+    color: var(--color-white);
+    text-shadow: none;
+  }
+
+  .mobile-flavours__slide .product__purchase-actions .product__cart {
+    border-color: var(--pantone-blue);
+    color: var(--pantone-blue);
+  }
+
+  /* Product page Buy Now button: blue on mobile */
+  .product .product__purchase-actions .product__buy {
+    border-color: var(--pantone-blue);
+    background: var(--pantone-blue);
+    color: var(--color-white);
+    text-shadow: none;
+  }
+
+  /* Out of stock: inline text, not a separate box */
+  .hero__sold-out {
+    display: inline;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--pantone-blue);
+    font-size: 0.75rem;
+    font-weight: 800;
+    white-space: normal;
+    margin-inline-start: 0.25rem;
+  }
+
   .mobile-flavours__slide .product__buy {
     font-weight: 900;
   }
@@ -343,39 +377,81 @@
   }
 
   .mobile-flavours__slide--orange-boy .product__purchase-actions .product__buy {
-    border-color: var(--orange-label);
-    background: var(--orange-label);
-    color: var(--pantone-yellow);
-    text-shadow: 0 1px 1px var(--pantone-ink);
+    border-color: var(--pantone-blue);
+    background: var(--pantone-blue);
+    color: var(--color-white);
+    text-shadow: none;
   }
 
   .mobile-flavours__hint {
+    transform: translateY(-4px);
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 0.15rem;
-    font-size: 0.875rem;
-    font-weight: 600;
+    gap: 0.3rem;
+    color: #000;
+    font-family: "Archivo Black", var(--font-display);
+    font-size: 0.75rem;
+    font-weight: 900;
+    letter-spacing: -0.045em;
   }
 
-  .mobile-flavours__hint button {
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    padding: 0;
+  .mobile-flavours__hint span {
+    font-size: 1rem;
+    line-height: 1;
+  }
+
+  /* Swipe indicator dots sit just below each Eldersons™ name */
+  .mobile-flavours__swipe-indicator {
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+  }
+
+  .mobile-flavours__dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
     border: 0;
-    background: transparent;
-    color: var(--pantone-blue);
-    font: inherit;
-    font-size: 1.2rem;
+    background: var(--pantone-cream);
     cursor: pointer;
+    padding: 0;
+  }
+
+  .mobile-flavours__dot--active {
+    background: var(--pantone-blue);
+  }
+
+  .mobile-flavours__dot:focus-visible {
+    outline: 2px solid var(--pantone-ink);
+    outline-offset: 2px;
+  }
+
+  /* Coming soon slide */
+  .mobile-flavours__slide--coming-soon {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    align-content: center;
+    text-align: center;
+  }
+
+  .mobile-flavours__photo--coming-soon {
+    opacity: 0.45;
+    filter: grayscale(1);
+  }
+
+  .mobile-flavours__coming-soon {
+    margin: 0.5rem 0 0;
+    color: var(--pantone-ink);
+    font-size: 0.95rem;
+    font-weight: 600;
   }
 
   .about-us {
     min-height: 0;
     justify-content: center;
-    padding: 2.4rem 1.45rem 2.7rem;
+    padding: 2.4rem 1rem 2.7rem;
     background: var(--pantone-cream);
     scroll-margin-top: 3.5rem;
   }
@@ -456,7 +532,11 @@
     gap: 1rem;
     padding: 0 0 1.25rem;
     border-bottom: 1px solid var(--pantone-cream);
-    align-items: center;
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .product__mobile-intro {
     text-align: center;
   }
 
@@ -474,6 +554,12 @@
   .product .product__bullets {
     list-style-position: inside;
     padding-left: 0;
+    color: var(--pantone-blue);
+    font-weight: var(--weight-bold);
+  }
+
+  .product .product__bullets li {
+    color: var(--pantone-blue);
   }
 
   .product__pack-options,
@@ -491,9 +577,15 @@
     margin-inline: auto;
   }
 
+  .product .product__purchase-actions {
+    flex-direction: column;
+    gap: 0.55rem;
+  }
+
   .product .product__purchase-actions .btn {
     min-height: 54px;
     font-size: 1rem;
+    width: 100%;
   }
 
   .product__pack-picker .pack-option {
@@ -588,13 +680,23 @@
     font-family: "Archivo Black", var(--font-display);
     font-size: clamp(3rem, 12vw, 4.8rem);
     margin-bottom: 0.08em;
+    color: var(--color-white);
   }
 
   .b2b__intro > p:last-child {
     margin-inline: auto;
     font-size: 1rem;
     font-weight: 600;
-    color: var(--pantone-ink);
+    color: var(--pantone-cream);
+  }
+
+  /* B2B: blue and white for brand continuation */
+  .b2b__poster {
+    color: var(--pantone-cream);
+  }
+
+  .b2b__poster .b2b__handshake {
+    color: var(--pantone-cream);
   }
 
   .b2b__handshake {
@@ -739,6 +841,17 @@
 
   .checkout__preview {
     min-height: 44px;
+  }
+
+  /* Footer: edge to edge on mobile */
+  .footer__inner {
+    max-width: none;
+    padding: 0 1rem;
+  }
+
+  .footer {
+    padding-left: 1rem;
+    padding-right: 1rem;
   }
 }
 

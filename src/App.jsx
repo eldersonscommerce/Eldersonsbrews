@@ -301,14 +301,15 @@ function DesktopLandingPurchase({ product, centered = false }) {
   )
 }
 
+const heroPhotos = {
+  'ginger-ale': ['/hero-ginger-ale-bottle.webp'],
+  'orange-boy': ['/hero-orange-boy-bottle.webp'],
+}
+
 function Hero() {
   const { stockForPack } = useCart()
   const [desktopProduct, setDesktopProduct] = useState(CONFIG.products.gingerAle)
   const products = [CONFIG.products.gingerAle, CONFIG.products.orangeBoy]
-  const heroPhotos = {
-    'ginger-ale': ['/hero-ginger-ale-bottle.webp'],
-    'orange-boy': ['/hero-orange-boy-bottle.webp'],
-  }
 
   return (
     <section id="hero" className="hero" aria-labelledby="hero-title">
@@ -370,7 +371,7 @@ function AboutUsSection() {
           className="about-us__logo"
         />
         <p className="about-us__text">
-          Eldersons™ is a homegrown soft drink brand from the coast of Goa. Real fruit, real flavour, it’s as simple as that. While everyone else is busy out-functioning each other, we focused on what matters: the ingredients and the taste. And we’ve paid extra careful attention to both to make sure you get what you’re worth.
+          The founders, Kunal and Utkarsh have known each other since school, and both have spent an ungodly amount of hours in the kitchen, experimenting with flavours. After spending years in their family businesses, they wanted to build something of their own, and to take on a problem you've probably noticed yourself: shelves crammed with extra-sugary soft drinks that are rife with false claims. Eldersons puts the fruit back in the soft drink, so that what you're drinking is real fruit and not some pretend flavour chemicals. Why Eldersons? It comes from the two founders being the eldest sons of their families. Simple and straightforward, just like the drink you're holding.
         </p>
       </div>
     </section>
@@ -381,7 +382,7 @@ function AboutUsSection() {
 function FoundersSection() {
   return (
     <section className="founders" aria-labelledby="founders-heading">
-      <div className="founders__inner container">
+      <div className="founders__inner">
         <img
           className="founders__photo"
           src="/eldersons-founders.jpeg"
@@ -390,7 +391,7 @@ function FoundersSection() {
           height="1280"
           loading="lazy"
         />
-        <div className="founders__content">
+        <div className="founders__content container">
           <h2 id="founders-heading">Meet The Eldersons<sup>™</sup></h2>
           <p className="about-us__text">Hi, this is Kunal and Utkarsh, we’re the founders of eldersons real fruit soft drinks. We've been friends since school and both come from the real estate industry.</p>
           <p className="about-us__text">We have been active in our family business for the last 7 years and we wanted to start something on our own and also solve for the very big issue of extra sugary, falsely marketed "good for you" soft drinks that cram the market shelves today. With eldersons, we want to put back the fruit in the softdrink. Why the name Eldersons? Because we are the eldest sons of our respective families. We like to keep it simple.</p>
@@ -421,10 +422,28 @@ const orangeBoyImages = [
 const productPhotos = Object.fromEntries([
   ['ginger-ale', gingerAleImages],
   ['orange-boy', orangeBoyImages],
-].map(([id, files]) => [id, files.map(file => `/product-photos/${id}/${file}`)]))
+].map(([id, files]) => [id, [...heroPhotos[id], ...files.map(file => `/product-photos/${id}/${file}`)]]))
 
 function ProductGallery({ product, images }) {
   const [imageIndex, setImageIndex] = useState(0)
+  const drag = useRef(null)
+
+  function startDrag(event) {
+    if (!event.isPrimary || event.button !== 0) return
+    event.currentTarget.setPointerCapture(event.pointerId)
+    drag.current = { x: event.clientX, y: event.clientY }
+  }
+
+  function endDrag(event) {
+    if (!event.isPrimary || !drag.current) return
+    const dx = event.clientX - drag.current.x
+    const dy = event.clientY - drag.current.y
+    drag.current = null
+    if (Math.abs(dx) > 35 && Math.abs(dx) > Math.abs(dy)) {
+      changeImage(dx < 0 ? 1 : -1)
+    }
+  }
+
   const isCover = imageIndex === 0
   const photo = images[imageIndex]
 
@@ -448,7 +467,13 @@ function ProductGallery({ product, images }) {
 
   return (
     <div className="product__gallery" role="group" aria-label={`${product.name} product images`}>
-      <div className="product__gallery-frame">
+      <div
+        className="product__gallery-frame"
+        onPointerDown={startDrag}
+        onPointerUp={endDrag}
+        onLostPointerCapture={() => { drag.current = null }}
+        onDragStart={event => event.preventDefault()}
+      >
         <div
           key={photo}
           className={`product__gallery-image${isCover ? ' product__gallery-image--cover' : ''}`}
@@ -462,22 +487,6 @@ function ProductGallery({ product, images }) {
             <img src={photo} alt="" loading="lazy" />
           </div>
         </div>
-        <button
-          type="button"
-          className="product__gallery-arrow product__gallery-arrow--previous"
-          aria-label="Previous product image"
-          onClick={() => changeImage(-1)}
-        >
-          <span aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          className="product__gallery-arrow product__gallery-arrow--next"
-          aria-label="Next product image"
-          onClick={() => changeImage(1)}
-        >
-          <span aria-hidden="true" />
-        </button>
       </div>
       <div className="product__gallery-dots" role="group" aria-label="Choose a product image">
         {images.map((image, index) => (
@@ -950,25 +959,25 @@ function FooterSection() {
           </a>
         </div>
 
-        <div className="footer" role="contentinfo">
-          <div className="footer__inner">
-            <span className="footer__wordmark">
-              <img src="/logo-bold.png" alt="Eldersons™ Brews" className="footer__logo" />
-              <sup aria-hidden="true">™</sup>
-            </span>
+      </div>
+      <div className="footer" role="contentinfo">
+        <div className="footer__inner">
+          <span className="footer__wordmark">
+            <img src="/logo-bold.png" alt="Eldersons™ Brews" className="footer__logo" />
+            <sup aria-hidden="true">™</sup>
+          </span>
 
-            <nav className="footer__nav" aria-label="Footer navigation">
-              <a href="#hero" className="footer__nav-link">Home</a>
-              <a href="#ginger-ale" className="footer__nav-link">Ginger Ale</a>
-              <a href="#orange-boy" className="footer__nav-link">Orange Boy</a>
-              <a href="#business" className="footer__nav-link">B2B</a>
-              <a href="#support" className="footer__nav-link">Support</a>
-            </nav>
+          <nav className="footer__nav" aria-label="Footer navigation">
+            <a href="#hero" className="footer__nav-link">Home</a>
+            <a href="#ginger-ale" className="footer__nav-link">Ginger Ale</a>
+            <a href="#orange-boy" className="footer__nav-link">Orange Boy</a>
+            <a href="#business" className="footer__nav-link">B2B</a>
+            <a href="#support" className="footer__nav-link">Support</a>
+          </nav>
 
-            <p className="footer__copyright">
-              © {new Date().getFullYear()} Eldersons™ Brews. All rights reserved.
-            </p>
-          </div>
+          <p className="footer__copyright">
+            © {new Date().getFullYear()} Eldersons™ Brews. All rights reserved.
+          </p>
         </div>
       </div>
     </footer>

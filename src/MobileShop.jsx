@@ -28,9 +28,15 @@ export function LandingBuyLink({ product, active = true, className = 'btn btn--s
   )
 }
 
+const comingSoonProducts = [
+  { id: 'bitter-lemon', name: 'Bitter Lemon', comingSoon: true },
+  { id: 'jamun-soda', name: 'Jamun Soda', comingSoon: true },
+]
+
 export function MobileFlavours({ products, photos, stockForPack, PurchaseControls }) {
   const track = useRef(null)
   const [active, setActive] = useState(0)
+  const allProducts = [...products, ...comingSoonProducts]
 
   function selectFlavour(index) {
     const carousel = track.current
@@ -41,40 +47,85 @@ export function MobileFlavours({ products, photos, stockForPack, PurchaseControl
   function updateActive(event) {
     const carousel = event.currentTarget
     const index = Math.round(carousel.scrollLeft / carousel.clientWidth)
-    const next = Math.max(0, Math.min(products.length - 1, index))
+    const next = Math.max(0, Math.min(allProducts.length - 1, index))
     if (next !== active) setActive(next)
   }
 
   return (
     <div className="mobile-flavours" role="region" aria-label="Shop flavours">
-      <div className="mobile-flavours__track" ref={track} onScroll={updateActive}>
-        {products.map((product, index) => (
-          <article
-            className={`mobile-flavours__slide mobile-flavours__slide--${product.id}`}
-            aria-label={product.name}
-            aria-hidden={active !== index}
-            key={product.id}
-          >
-            <img
-              className="mobile-flavours__photo"
-              src={photos[product.id][0]}
-              alt={`Eldersons™ ${product.name} bottle`}
-              loading="lazy"
-            />
-            <h2 className="mobile-flavours__title">Eldersons<sup>™</sup> {product.name}</h2>
-            <LandingPackPrices product={product} stockForPack={stockForPack} />
-            <PurchaseControls product={product} active={index === active} preview />
-          </article>
-        ))}
+      <div className="mobile-flavours__hint">
+        {active > 0 && <span aria-hidden="true">←</span>}
+        Swipe
+        {active < allProducts.length - 1 && <span aria-hidden="true">→</span>}
       </div>
-      <div className="mobile-flavours__hint" role="group" aria-label="Switch flavours">
-        <button type="button" aria-label="Previous flavour" onClick={() => selectFlavour((active - 1 + products.length) % products.length)}>
-          <span aria-hidden="true">&larr;</span>
-        </button>
-        <span>Swipe</span>
-        <button type="button" aria-label="Next flavour" onClick={() => selectFlavour((active + 1) % products.length)}>
-          <span aria-hidden="true">&rarr;</span>
-        </button>
+      <div
+        className="mobile-flavours__track"
+        ref={track}
+        onScroll={updateActive}
+      >
+        {allProducts.map((product, index) => {
+          if (product.comingSoon) {
+            return (
+              <article
+                className={`mobile-flavours__slide mobile-flavours__slide--coming-soon`}
+                aria-label={`Coming soon: ${product.name}`}
+                aria-hidden={active !== index}
+                key={product.id}
+              >
+                <img
+                  className="mobile-flavours__photo mobile-flavours__photo--coming-soon"
+                  src="/brand-placeholder.png"
+                  alt={`Eldersons™ ${product.name} coming soon`}
+                  loading="lazy"
+                />
+                <h2 className="mobile-flavours__title">Eldersons<sup>™</sup> {product.name}</h2>
+                <div className="mobile-flavours__swipe-indicator" role="group" aria-label="Slide position">
+                  {allProducts.map((_, dotIndex) => (
+                    <button
+                      key={dotIndex}
+                      type="button"
+                      className={`mobile-flavours__dot${dotIndex === active ? ' mobile-flavours__dot--active' : ''}`}
+                      aria-label={`Go to slide ${dotIndex + 1}`}
+                      aria-current={dotIndex === active ? 'true' : undefined}
+                      onClick={() => selectFlavour(dotIndex)}
+                    />
+                  ))}
+                </div>
+                <p className="mobile-flavours__coming-soon">Coming soon</p>
+              </article>
+            )
+          }
+          return (
+            <article
+              className={`mobile-flavours__slide mobile-flavours__slide--${product.id}`}
+              aria-label={product.name}
+              aria-hidden={active !== index}
+              key={product.id}
+            >
+              <img
+                className="mobile-flavours__photo"
+                src={photos[product.id][0]}
+                alt={`Eldersons™ ${product.name} bottle`}
+                loading="lazy"
+              />
+              <h2 className="mobile-flavours__title">Eldersons<sup>™</sup> {product.name}</h2>
+              <div className="mobile-flavours__swipe-indicator" role="group" aria-label="Slide position">
+                {allProducts.map((_, dotIndex) => (
+                  <button
+                    key={dotIndex}
+                    type="button"
+                    className={`mobile-flavours__dot${dotIndex === active ? ' mobile-flavours__dot--active' : ''}`}
+                    aria-label={`Go to slide ${dotIndex + 1}`}
+                    aria-current={dotIndex === active ? 'true' : undefined}
+                    onClick={() => selectFlavour(dotIndex)}
+                  />
+                ))}
+              </div>
+              <LandingPackPrices product={product} stockForPack={stockForPack} />
+              <PurchaseControls product={product} active={index === active} preview />
+            </article>
+          )
+        })}
       </div>
     </div>
   )

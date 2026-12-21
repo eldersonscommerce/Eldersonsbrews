@@ -157,8 +157,8 @@
 .locate-us__announcement {
   margin: 0 0 clamp(1rem, 3vw, 1.75rem);
   padding: 0.5rem 0.8rem;
-  background: var(--pantone-yellow);
-  color: var(--pantone-ink);
+  background: var(--pantone-blue);
+  color: var(--color-white);
   text-align: center;
   font-size: 0.85rem;
   font-weight: 800;

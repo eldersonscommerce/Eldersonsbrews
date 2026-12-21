@@ -327,9 +327,9 @@
   }
 
   .mobile-flavours__slide .product__purchase-actions .product__buy {
-    border-color: var(--pantone-blue);
-    background: var(--pantone-blue);
-    color: var(--color-white);
+    border-color: var(--pantone-yellow);
+    background: var(--pantone-yellow);
+    color: var(--pantone-blue);
     text-shadow: none;
   }
 
@@ -374,13 +374,6 @@
 
   .hero__preview-actions .hero__buy-product {
     display: none;
-  }
-
-  .mobile-flavours__slide--orange-boy .product__purchase-actions .product__buy {
-    border-color: var(--pantone-blue);
-    background: var(--pantone-blue);
-    color: var(--color-white);
-    text-shadow: none;
   }
 
   .mobile-flavours__hint {

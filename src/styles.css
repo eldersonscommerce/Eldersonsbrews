@@ -686,7 +686,7 @@ h1, h2, h3, h4, h5, h6 {
     border: 2px solid var(--pantone-ink);
     border-radius: 0;
     background: var(--pantone-yellow);
-    color: var(--pantone-ink);
+    color: var(--pantone-blue);
     font-size: 1rem;
     font-weight: 900;
     box-shadow: 3px 3px 0 var(--pantone-ink);

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react'
 import Checkout from './Checkout'
-import { LandingBuyLink, LandingPackPrices, MobileFlavours, ProductIngredients, ProductTitle } from './MobileShop'
+import { LandingBuyLink, LandingPackButton, MobileFlavours, ProductIngredients, ProductTitle } from './MobileShop'
 import { stockKey, useStoreStock } from './stock'
 
 // Configuration - Single source of truth for business data
@@ -92,7 +92,7 @@ function CartProvider({ children, openCheckout }) {
   const [items, setItems] = useState(loadCart)
   const [isOpen, setIsOpen] = useState(false)
   const [preferredPacks, setPreferredPacks] = useState({})
-  const { counts, status } = useStoreStock()
+  const { counts, status, bestsellers } = useStoreStock()
   const stockForPack = (productId, packId) => counts ? counts.get(stockKey(productId, packId)) ?? 0 : null
   const cartQuantity = (productId, packId) => boxesForPack(items, productId, packId)
   const boxLimitReached = packId => boxesOfSize(items, packId) >= orderBoxLimits[packId]
@@ -170,7 +170,7 @@ function CartProvider({ children, openCheckout }) {
   return (
     <CartContext.Provider value={{
       items, isOpen, setIsOpen, addItem, removeItem, updateQuantity, totalItems, checkout, buyNow,
-      stockForPack, cartQuantity, stockMessage, cartIssue, boxLimitReached, completePurchase,
+      bestsellers, stockForPack, cartQuantity, stockMessage, cartIssue, boxLimitReached, completePurchase,
       preferredPacks, setPreferredPacks,
     }}>
       {children}
@@ -185,7 +185,7 @@ function useCart() {
 }
 
 function usePackPurchase(product) {
-  const { stockForPack, cartQuantity, stockMessage, boxLimitReached, preferredPacks, setPreferredPacks } = useCart()
+  const { bestsellers, stockForPack, cartQuantity, stockMessage, boxLimitReached, preferredPacks, setPreferredPacks } = useCart()
   const preferredPack = preferredPacks[product.id] ?? product.defaultPack
   const selectedPack = stockForPack(product.id, preferredPack) === 0
     ? product.packs.find(pack => stockForPack(product.id, pack.id) > 0)?.id ?? preferredPack
@@ -197,7 +197,8 @@ function usePackPurchase(product) {
       : atLimit ? `Max ${orderBoxLimits[selectedPack]} boxes per order`
         : available <= cartQuantity(product.id, selectedPack) ? 'Stock limit in cart' : ''
   const choosePack = packId => setPreferredPacks(previous => ({ ...previous, [product.id]: packId }))
-  return { selectedPack, choosePack, unavailable, atLimit, isSoldOut: packId => stockForPack(product.id, packId) === 0 }
+  const isBestseller = pack => bestsellers?.get(stockKey(product.id, pack.id)) ?? (pack.size === 4)
+  return { selectedPack, choosePack, unavailable, atLimit, isBestseller, isSoldOut: packId => stockForPack(product.id, packId) === 0 }
 }
 
 // Navigation Component
@@ -286,15 +287,12 @@ function Navigation() {
 
 // Hero Section - Centered yellow logo with PC-only flanking bottles
 function DesktopLandingPurchase({ product, centered = false }) {
-  const { selectedPack, choosePack, isSoldOut } = usePackPurchase(product)
+  const { selectedPack, choosePack, isBestseller, isSoldOut } = usePackPurchase(product)
   return (
     <div className={`hero__purchase${centered ? ` hero__purchase--centered hero__purchase--${product.id}` : ''}`} role="group" aria-label={`Choose a pack of ${product.name}`}>
       {product.packs.map(pack => (
-        <button key={pack.id} type="button" className="hero__pack-choice"
-          aria-pressed={selectedPack === pack.id} disabled={isSoldOut(pack.id)} onClick={() => choosePack(pack.id)}>
-          Box of {pack.size}
-          {isSoldOut(pack.id) && <small className="pack-stock-status">Out of stock</small>}
-        </button>
+        <LandingPackButton key={pack.id} pack={pack} selected={selectedPack === pack.id}
+          bestseller={isBestseller(pack)} soldOut={isSoldOut(pack.id)} choosePack={choosePack} />
       ))}
       <LandingBuyLink product={product} />
     </div>
@@ -307,7 +305,6 @@ const heroPhotos = {
 }
 
 function Hero() {
-  const { stockForPack } = useCart()
   const [desktopProduct, setDesktopProduct] = useState(CONFIG.products.gingerAle)
   const products = [CONFIG.products.gingerAle, CONFIG.products.orangeBoy]
 
@@ -330,14 +327,13 @@ function Hero() {
                     Eldersons<sup>™</sup> {product.id === 'orange-boy' ? 'Orange boy' : product.name}
                   </button>
                 </h2>
-                <LandingPackPrices product={product} stockForPack={stockForPack} />
               </div>
               <DesktopLandingPurchase product={product} />
             </div>
         ))}
         <DesktopLandingPurchase product={desktopProduct} centered />
       </div>
-      <MobileFlavours products={products} photos={heroPhotos} stockForPack={stockForPack} PurchaseControls={ProductPurchaseControls} />
+      <MobileFlavours products={products} photos={heroPhotos} PurchaseControls={ProductPurchaseControls} />
     </section>
   )
 }
@@ -505,7 +501,7 @@ function ProductGallery({ product, images }) {
 
 function ProductPurchaseControls({ product, preview = false, active = true }) {
   const { addItem, buyNow } = useCart()
-  const { selectedPack, choosePack, unavailable, atLimit, isSoldOut } = usePackPurchase(product)
+  const { selectedPack, choosePack, unavailable, atLimit, isBestseller, isSoldOut } = usePackPurchase(product)
   const labelId = React.useId()
 
   return (
@@ -513,7 +509,10 @@ function ProductPurchaseControls({ product, preview = false, active = true }) {
       <div className="product__pack-picker" role="group" aria-labelledby={labelId}>
         <p className="product__pack-label" id={labelId}>Choose your pack</p>
         <div className="product__pack-options">
-          {product.packs.map(pack => (
+          {product.packs.map(pack => preview ? (
+            <LandingPackButton key={pack.id} pack={pack} selected={selectedPack === pack.id}
+              bestseller={isBestseller(pack)} soldOut={isSoldOut(pack.id)} choosePack={choosePack} active={active} mobile />
+          ) : (
             <button
               type="button"
               key={pack.id}
@@ -523,7 +522,7 @@ function ProductPurchaseControls({ product, preview = false, active = true }) {
               tabIndex={active ? undefined : -1}
               onClick={() => choosePack(pack.id)}
             >
-              {preview ? `Box of ${pack.size}` : `Box of ${pack.size}: Rs. ${pack.price}/- (incl tax)`}
+              {`Box of ${pack.size}: Rs. ${pack.price}/- (incl tax)`}
               {isSoldOut(pack.id) && <small className="pack-stock-status">Out of stock</small>}
             </button>
           ))}

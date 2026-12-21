@@ -1,21 +1,30 @@
 import React, { useRef, useState } from 'react'
 
-export function LandingPackPrices({ product, stockForPack }) {
+export function LandingPackButton({ pack, selected, bestseller, soldOut, choosePack, active = true, mobile = false }) {
   return (
-    <div className="hero__pack-prices">
-      {product.packs.map(pack => (
-        <p className="hero__pack-price" key={pack.id}>
-          Box of {pack.size} · <strong>₹{pack.price.toLocaleString('en-IN')}</strong> <small>incl. tax</small>
-          {stockForPack(product.id, pack.id) === 0 ? (
-            <span className="hero__sold-out">Out of stock</span>
-          ) : pack.size === 4 && (
-            <>
-              <span className="hero__bestseller-star" aria-hidden="true">★</span>
-              <span className="hero__bestseller-badge">Bestseller</span>
-            </>
+    <div className="hero__pack">
+      <button
+        type="button"
+        className={mobile ? `pack-option${selected ? ' selected' : ''}` : 'hero__pack-choice'}
+        aria-pressed={selected}
+        disabled={soldOut}
+        tabIndex={active ? undefined : -1}
+        onClick={() => choosePack(pack.id)}
+      >
+        <span>
+          Box of {pack.size}
+          {bestseller && !soldOut && (
+            <span className="hero__star">
+              <span aria-hidden="true">&#9733;</span>
+              <span className="hero__star-tip">Bestseller</span>
+            </span>
           )}
-        </p>
-      ))}
+        </span>
+        <span className="hero__pack-price">
+          <strong>&#8377;{pack.price.toLocaleString('en-IN')}</strong> <small>incl. tax</small>
+        </span>
+      </button>
+      {soldOut && <small className="pack-stock-status">Out of stock</small>}
     </div>
   )
 }
@@ -33,7 +42,7 @@ const comingSoonProducts = [
   { id: 'jamun-soda', name: 'Jamun Soda', comingSoon: true },
 ]
 
-export function MobileFlavours({ products, photos, stockForPack, PurchaseControls }) {
+export function MobileFlavours({ products, photos, PurchaseControls }) {
   const track = useRef(null)
   const [active, setActive] = useState(0)
   const allProducts = [...products, ...comingSoonProducts]
@@ -121,7 +130,6 @@ export function MobileFlavours({ products, photos, stockForPack, PurchaseControl
                   />
                 ))}
               </div>
-              <LandingPackPrices product={product} stockForPack={stockForPack} />
               <PurchaseControls product={product} active={index === active} preview />
             </article>
           )

@@ -19,9 +19,10 @@ export function useStoreStock() {
         if (!response.ok) throw new Error('Availability unavailable')
         const packs = await response.json()
         const counts = new Map(packs.map(pack => [stockKey(pack.product_id, pack.pack_id), pack.in_stock]))
-        if (!signal.aborted) setStock({ counts, status: 'ready' })
+        const bestsellers = new Map(packs.map(pack => [stockKey(pack.product_id, pack.pack_id), pack.bestseller]))
+        if (!signal.aborted) setStock({ counts, bestsellers, status: 'ready' })
       } catch {
-        if (!signal.aborted) setStock({ counts: null, status: 'error' })
+        if (!signal.aborted) setStock(previous => ({ ...previous, counts: null, status: 'error' }))
       }
     }
     refresh()

@@ -311,8 +311,8 @@
     max-width: 25rem;
   }
 
-  .mobile-flavours__slide .product__pack-options {
-    max-width: 18rem;
+  .mobile-flavours__slide .product__pack-picker .product__pack-options {
+    max-width: 25rem;
   }
 
   .mobile-flavours__slide .product__purchase-actions {
@@ -344,20 +344,6 @@
     background: var(--pantone-blue);
     color: var(--color-white);
     text-shadow: none;
-  }
-
-  /* Out of stock: inline text, not a separate box */
-  .hero__sold-out {
-    display: inline;
-    padding: 0;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-    color: var(--pantone-blue);
-    font-size: 0.75rem;
-    font-weight: 800;
-    white-space: normal;
-    margin-inline-start: 0.25rem;
   }
 
   .mobile-flavours__slide .product__buy {

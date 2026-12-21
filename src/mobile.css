@@ -688,10 +688,6 @@
     color: var(--pantone-cream);
   }
 
-  .b2b__poster .b2b__handshake {
-    color: var(--pantone-cream);
-  }
-
   .b2b__handshake {
     grid-row: 1;
     height: auto;
@@ -699,7 +695,7 @@
     padding: 0.75rem;
     border-radius: 50%;
     background: var(--pantone-yellow);
-    color: var(--pantone-ink);
+    color: var(--pantone-blue);
   }
 
   .b2b .b2b__form-card {

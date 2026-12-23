@@ -261,8 +261,8 @@ function Navigation() {
         <span aria-hidden="true" />
         <span aria-hidden="true" />
       </button>
-      <a href="#hero" className="nav__brand" aria-label="Eldersons™ Brews - Home" onClick={e => { e.preventDefault(); scrollToSection('hero') }}>
-        <img src="/es-monogram.png" alt="Eldersons™ Brews" className="nav__logo" />
+      <a href="#hero" className="nav__brand" aria-label="Eldersons™ - Home" onClick={e => { e.preventDefault(); scrollToSection('hero') }}>
+        <img src="/es-monogram.png" alt="Eldersons™" className="nav__logo" />
       </a>
       <ul className={`nav__links${menuOpen ? ' nav__links--open' : ''}`} id="site-navigation">
         <li className="nav__mobile-about">
@@ -319,7 +319,7 @@ function Hero() {
   return (
     <section id="hero" className="hero" aria-labelledby="hero-title">
       <div className="hero__logo-stack" id="hero-title">
-        <span className="hero__logo-main" role="img" aria-label="Eldersons™ Brews" />
+        <span className="hero__logo-main" role="img" aria-label="Eldersons™" />
         <sup className="hero__wordmark-tm" aria-hidden="true">™</sup>
         <p className="hero__tagline">Real fruit soft drink</p>
       </div>
@@ -970,7 +970,7 @@ function FooterSection() {
       <div className="footer" role="contentinfo">
         <div className="footer__inner">
           <span className="footer__wordmark">
-            <img src="/logo-bold.png" alt="Eldersons™ Brews" className="footer__logo" />
+            <img src="/logo-bold.png" alt="Eldersons™" className="footer__logo" />
             <sup aria-hidden="true">™</sup>
           </span>
 
@@ -1076,7 +1076,7 @@ function App() {
   }, [])
 
   useEffect(() => {
-    document.title = isCheckout ? 'Checkout | Eldersons™ Brews' : 'Eldersons™ Brews'
+    document.title = isCheckout ? 'Checkout | Eldersons™' : 'Eldersons™'
     if (isCheckout) window.scrollTo({ top: 0, behavior: 'instant' })
   }, [isCheckout])
 
